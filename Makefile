@@ -157,6 +157,23 @@ lint: fmt lint-fix lint-validate ## Formata, corrige e valida
 	@echo "Linting completed successfully."
 
 # ============================================================================
+# Design de interface (Impeccable)
+# ============================================================================
+# Requer Node.js >= 18.19 (fixado no mise.toml). O skill é versionado em
+# .claude/; este target reproduz/atualiza a instalação a partir do npm oficial.
+IMPECCABLE_VERSION ?= 4.12.0
+IMPECCABLE := npx --yes impeccable@$(IMPECCABLE_VERSION)
+
+impeccable-install: ## Instala/atualiza o skill Impeccable versionado em .claude/
+	$(IMPECCABLE) install -y --providers=claude --scope=project --no-hooks
+
+impeccable-detect: ## Detecta anti-padrões de UI nos templates e no CSS
+	$(IMPECCABLE) detect src/web/templates src/web/static/css
+
+impeccable-detect-url: ## Detecta anti-padrões na página renderizada (IMPECCABLE_URL=...)
+	$(IMPECCABLE) detect $(or $(IMPECCABLE_URL),http://localhost:8080/login)
+
+# ============================================================================
 # Utilitários
 # ============================================================================
 chown_project: ## Devolve a posse dos arquivos ao usuário atual
@@ -203,7 +220,8 @@ clean-trivy-cache: ## Limpa o cache do Trivy
 .PHONY: help init install_deps _ensure_env up up-prod stop down restart status \
 	_rebuild sh run log logf logs logger dep_install auto_install mod_tidy \
 	update-deps generate test test-watch test-watch-web coverage fmt \
-	lint-validate lint-fix lint chown_project vulncheck security-scan \
+	lint-validate lint-fix lint impeccable-install impeccable-detect \
+	impeccable-detect-url chown_project vulncheck security-scan \
 	security-scan-blocking security-scan-json security-scan-table \
 	security-scan-image clean-trivy-cache
 

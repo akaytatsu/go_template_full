@@ -74,6 +74,27 @@ Para adicionar uma página: crie o arquivo em `pages/`, registre o nome em
 `pageNames` (`src/web/render.go`) e adicione a rota no grupo HTML
 (`src/api/api.go`). O grupo já aplica `LoadUser` e `CSRF`.
 
+## Design de interface (Impeccable)
+
+O projeto traz o [Impeccable](https://impeccable.style/), um skill de design
+para o Claude Code, versionado em `.claude/`. Ele ajuda a manter a interface
+coerente e detecta padrões genéricos de UI (espaçamento, tipografia, contraste,
+cores etc.) sem usar LLM nem API key. O sistema visual existente está descrito
+em `DESIGN.md` e o contexto do template em `PRODUCT.md`.
+
+Requer **Node.js >= 18.19** apenas no host, para o `npx` (fixado no
+`mise.toml`); a aplicação continua 100% Go.
+
+```bash
+make impeccable-install   # instala/atualiza o skill de design
+make impeccable-detect    # detector de anti-padrões de UI
+```
+
+No Claude Code, use `/impeccable` (menu), `/impeccable audit`, `polish`,
+`critique` ou `document`. O detector também pode analisar a página renderizada
+com `make impeccable-detect-url IMPECCABLE_URL=http://localhost:8080/login`
+(exige `make up`); ele retorna código 2 quando há achados.
+
 ## Variáveis de ambiente
 
 | Variável | Descrição |
@@ -99,6 +120,8 @@ make coverage      # cobertura
 make generate      # regenera mocks
 make lint          # gofumpt + golangci-lint
 make vulncheck     # govulncheck
+make impeccable-install   # instala/atualiza o skill de design
+make impeccable-detect    # detector de anti-padrões de UI
 make up-prod       # app com a imagem de produção
 make down          # remove os containers
 ```

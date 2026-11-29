@@ -34,7 +34,17 @@ coverage.html
 /Godeps/
 .bmad-core/
 .crush/
-.claude/
+# Claude Code — configuração local fica fora do git; apenas o skill Impeccable
+# e seus subagentes são versionados.
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/impeccable/
+!.claude/agents/
+.claude/agents/*
+!.claude/agents/impeccable-*.md
+# Binário do engine do Impeccable, baixado por plataforma em runtime.
+.claude/skills/impeccable/scripts/bin/
 .gemini/
 web-bundles/
 .crush.json
@@ -63,3 +73,30 @@ id_rsa*
 id_ed25519*
 
 # End of https://www.toptal.com/developers/gitignore/api/go
+
+# Impeccable — saída efêmera, estado de runtime e overrides por desenvolvedor.
+# Artefatos compartilhados permanecem versionados: config.json,
+# live/config.json, design.json, surfaces/*.md, critique/ignore.md.
+# impeccable-ignore-start
+# Ephemeral output, runtime state, and per-dev overrides.
+# The **/ prefix covers .impeccable at the repo root or in a nested workspace.
+# Shared artifacts stay tracked: config.json, live/config.json,
+# design.json, surfaces/*.md, critique/ignore.md.
+**/.impeccable/config.local.json
+**/.impeccable/hook.cache.json
+**/.impeccable/hook.pending.json
+**/.impeccable/*.png
+**/.impeccable/review/
+**/.impeccable/questions/
+**/.impeccable/live/server.json
+**/.impeccable/live/sessions/
+**/.impeccable/live/previews/
+**/.impeccable/live/annotations/
+**/.impeccable/live/cache/
+**/.impeccable/live/manual-edit-apply-transaction.json
+**/.impeccable/live/manual-edit-events.jsonl
+**/.impeccable/live/manual-edit-evidence/
+**/.impeccable/live/pending-manual-edits.json
+**/.impeccable/live/deferred-svelte-component-accepts.json
+**/.impeccable/live/*.png
+# impeccable-ignore-end

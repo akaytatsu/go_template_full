@@ -2,3 +2,5 @@
 # Mantenha alinhado com o `go` directive de src/go.mod e com a tag das imagens
 # em src/Dockerfile e src/Dockerfile-dev.
 go = "1.27.4"
+# O Impeccable (skill em .claude/) exige Node.js >= 18.19 para o `npx`.
+node = "22"
