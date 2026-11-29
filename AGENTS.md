@@ -126,6 +126,46 @@ src/
 | govulncheck | v1.10.0 | Vulnerabilidades |
 | golangci-lint | v2.15.0 | Lint (precisa de Go >= o do go.mod) |
 | gofumpt | v0.12.0 | Formatação |
+| Impeccable | v4.12.0 | Skill de design do Claude Code e detector de anti-padrões de UI |
+
+## Design de interface (Impeccable)
+
+O [Impeccable](https://impeccable.style/) é um skill de design para agentes de
+código, com um detector determinístico de anti-padrões de UI (sem LLM e sem API
+key). Ele é **versionado no repositório** para que qualquer clone tenha
+`/impeccable` disponível no Claude Code.
+
+- **Skill:** `.claude/skills/impeccable/` (inclui `reference/`, `scripts/` e
+  `scripts/VERSION`). Subagentes: `.claude/agents/impeccable-*.md`.
+- **Versão fixada:** `IMPECCABLE_VERSION` no `Makefile` (atualmente `4.12.0`).
+- **Pré-requisito:** Node.js >= 18.19 para o `npx`; o major está fixado em
+  `mise.toml` (`node = "22"`). O binário da aplicação continua 100% Go.
+- **Reinstalar/atualizar:** `make impeccable-install` baixa a versão do npm e
+  regrava `.claude/`. Não há lockfile; revise o diff e confira a versão
+  instalada em `.claude/skills/impeccable/scripts/VERSION`.
+- **Detectar anti-padrões:**
+  `make impeccable-detect` (templates + CSS) ou
+  `make impeccable-detect-url IMPECCABLE_URL=http://localhost:8080/login`
+  (página renderizada; exige `make up`). O detector sai com **código 2** quando
+  encontra achados — isso é esperado e serve de gate de qualidade; não mascare
+  com `|| true`.
+- **Uso no Claude Code:** `/impeccable` abre o menu; há comandos como
+  `/impeccable audit`, `polish`, `critique`, `document` e `init`.
+- **Hooks automáticos:** são opt-in e locais. Habilite com
+  `/impeccable hooks on` e aprove em `/hooks`; eles são gravados em
+  `.claude/settings.local.json` (ignorado). Sem hooks, o skill continua
+  utilizável via `/impeccable`.
+- **Contexto de produto e design:** `PRODUCT.md` e `DESIGN.md` são genéricos do
+  template e incluem guias de adaptação/rebranding. Os metadados
+  compartilhados de `.impeccable/` (`config.json`, `design.json`,
+  `live/config.json`, `surfaces/*.md`, `critique/ignore.md`) são versionados;
+  estado de execução (`config.local.json`, caches, `review/`, `questions/`,
+  `history/`) é ignorado. O binário do engine em
+  `.claude/skills/impeccable/scripts/bin/` também é ignorado.
+- **Limite conhecido:** o Live Mode oficial não é documentado para SSR em Go.
+  Use `detect` nos templates ou em URLs do app no ar.
+- **Telemetria:** anônima e ligada por padrão. Opt-out com
+  `npx impeccable telemetry off` ou `IMPECCABLE_NO_TELEMETRY=1`.
 
 ## Estilo de código
 

@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T00:00:00Z",
+  "title": "Design System: Template Go — Aplicação Web SSR",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Índigo de Ação",
+        "canonical": "#4f46e5",
+        "tonalRamp": [
+          "#1e1b4b",
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#6366f1",
+          "#a5b4fc",
+          "#e0e7ff"
+        ]
+      },
+      "accent-strong": {
+        "role": "primary",
+        "displayName": "Índigo Profundo",
+        "canonical": "#4338ca",
+        "tonalRamp": [
+          "#1e1b4b",
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#6366f1",
+          "#a5b4fc",
+          "#e0e7ff"
+        ]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Papel Frio",
+        "canonical": "#f5f6fa",
+        "tonalRamp": [
+          "#0b0f19",
+          "#151a26",
+          "#1b2130",
+          "#2a3242",
+          "#5b6472",
+          "#9aa4b2",
+          "#e2e5ec",
+          "#f5f6fa"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Superfície",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0f19",
+          "#151a26",
+          "#1b2130",
+          "#2a3242",
+          "#5b6472",
+          "#9aa4b2",
+          "#e2e5ec",
+          "#ffffff"
+        ]
+      },
+      "surface-muted": {
+        "role": "neutral",
+        "displayName": "Superfície Suave",
+        "canonical": "#f9fafb",
+        "tonalRamp": [
+          "#111827",
+          "#1b2130",
+          "#2a3242",
+          "#5b6472",
+          "#9aa4b2",
+          "#e2e5ec",
+          "#f3f4f6",
+          "#f9fafb"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Borda",
+        "canonical": "#e2e5ec",
+        "tonalRamp": [
+          "#111827",
+          "#2a3242",
+          "#5b6472",
+          "#9aa4b2",
+          "#c3c9d4",
+          "#e2e5ec",
+          "#eef0f5",
+          "#f9fafb"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#1f2937",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#9ca3af",
+          "#f3f4f6"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Tinta Atenuada",
+        "canonical": "#5b6472",
+        "tonalRamp": [
+          "#111827",
+          "#2a3242",
+          "#3f4857",
+          "#5b6472",
+          "#7b8595",
+          "#9aa4b2",
+          "#c3c9d4",
+          "#e2e5ec"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Vermelho de Erro",
+        "canonical": "#b91c1c",
+        "tonalRamp": [
+          "#450a0a",
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#f87171",
+          "#fca5a5",
+          "#fee2e2"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Verde de Sucesso",
+        "canonical": "#15803d",
+        "tonalRamp": [
+          "#052e16",
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#86efac",
+          "#dcfce7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display-xl": {
+        "displayName": "Display XL",
+        "purpose": "Código de status nas páginas de erro (3rem)."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Título de boas-vindas do dashboard."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título da tela de login."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Título de cartão e de página de erro."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "Título de cartão no dashboard."
+      },
+      "brand": {
+        "displayName": "Brand",
+        "purpose": "Nome da aplicação na topbar."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrente em 16px, com line-height 1.55."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Alertas, flash e texto de apoio."
+      },
+      "nav": {
+        "displayName": "Nav",
+        "purpose": "Nome do usuário e ações da topbar."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Rótulos de formulário e dt de detalhes."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Rodapé e textos auxiliares."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "E-mail do usuário e badges."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Metadados em caixa alta, como dt de detalhes (0.05em)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "ambient-card",
+        "value": "0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 30px rgba(16, 24, 40, 0.08)",
+        "purpose": "Separação baixa de cartões, topbar e skip-link no tema claro."
+      },
+      {
+        "name": "ambient-card-dark",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45)",
+        "purpose": "Mesma separação no dark mode."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-state",
+        "value": "0.15s ease",
+        "purpose": "Transição padrão de cor, fundo e borda em botões e inputs."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão Primário",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal da tela, como entrar ou confirmar.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Entrar</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; font: inherit; font-weight: 600; color: #ffffff; background: var(--accent, #4f46e5); border: 1px solid transparent; border-radius: var(--radius-sm, 8px); cursor: pointer; transition: background-color 0.15s ease; } .ds-btn-primary:hover { background: var(--accent-strong, #4338ca); } .ds-btn-primary:focus-visible { outline: 3px solid var(--accent, #4f46e5); outline-offset: 2px; }"
+    },
+    {
+      "name": "Botão Fantasma",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Ação secundária, como sair ou cancelar.",
+      "html": "<button class=\"ds-btn-ghost\" type=\"button\">Sair</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; font: inherit; font-weight: 600; color: var(--text, #111827); background: transparent; border: 1px solid var(--border, #e2e5ec); border-radius: var(--radius-sm, 8px); cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease; } .ds-btn-ghost:hover { background: var(--surface-muted, #f9fafb); } .ds-btn-ghost:focus-visible { outline: 3px solid var(--accent, #4f46e5); outline-offset: 2px; }"
+    },
+    {
+      "name": "Campo de Texto",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Entrada de formulário com rótulo e foco em anel índigo.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">E-mail</span><input class=\"ds-input\" type=\"email\" placeholder=\"voce@exemplo.com\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; } .ds-field-label { font-size: 0.88rem; font-weight: 600; color: var(--text, #111827); } .ds-input { width: 100%; box-sizing: border-box; padding: 11px 13px; font: inherit; font-size: 16px; color: var(--text, #111827); background: var(--surface-muted, #f9fafb); border: 1px solid var(--border, #e2e5ec); border-radius: var(--radius-sm, 8px); transition: border-color 0.15s ease, box-shadow 0.15s ease; } .ds-input:focus { outline: none; border-color: var(--accent, #4f46e5); box-shadow: 0 0 0 3px var(--accent-soft, rgba(79, 70, 229, 0.12)); }"
+    },
+    {
+      "name": "Cartão",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Superfície padrão para agrupar conteúdo no painel.",
+      "html": "<article class=\"ds-card\"><h2 class=\"ds-card-title\">Perfil</h2><p class=\"ds-card-text\">Conteúdo do cartão.</p></article>",
+      "css": ".ds-card { padding: 28px; color: var(--text, #111827); background: var(--surface, #ffffff); border: 1px solid var(--border, #e2e5ec); border-radius: var(--radius, 14px); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 30px rgba(16, 24, 40, 0.08); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; } .ds-card-title { margin: 0 0 18px; font-size: 1.1rem; letter-spacing: -0.01em; } .ds-card-text { margin: 0; color: var(--text-muted, #5b6472); }"
+    },
+    {
+      "name": "Alerta Informativo",
+      "kind": "custom",
+      "refersTo": "field",
+      "description": "Mensagem de estado com fundo suave e borda translúcida.",
+      "html": "<div class=\"ds-flash\" role=\"status\">Sessão encerrada com segurança.</div>",
+      "css": ".ds-flash { padding: 12px 14px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 0.92rem; color: var(--accent-strong, #4338ca); background: var(--accent-soft, rgba(79, 70, 229, 0.12)); border: 1px solid color-mix(in srgb, var(--accent, #4f46e5) 35%, transparent); border-radius: var(--radius-sm, 8px); }"
+    },
+    {
+      "name": "Badge de Status",
+      "kind": "chip",
+      "refersTo": null,
+      "description": "Indicador compacto de estado ativo/inativo.",
+      "html": "<span class=\"ds-badge ds-badge-ok\">Ativo</span>",
+      "css": ".ds-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 0.8rem; font-weight: 600; } .ds-badge-ok { color: var(--success, #15803d); background: var(--success-soft, rgba(21, 128, 61, 0.12)); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "A Base Serena",
+    "overview": "O sistema visual é uma base funcional e discreta para aplicações autenticadas. A interface some a favor da tarefa: superfícies claras, um único acento índigo, tipografia de sistema e espaçamento generoso. É o ponto de partida de um painel administrativo ou ferramenta interna, não uma declaração de marca. O layout é centrado e previsível (container de 1080 px), com cartões de raio suave sobre um fundo levemente acinzentado. O contraste entre superfície e fundo, aliado a uma sombra baixa e difusa, cria profundidade sem ornamento. O dark mode não inverte as cores mecanicamente: ele troca os tokens para um fundo azul-noite e um acento mais claro, preservando a mesma hierarquia. O sistema evita JavaScript, CDNs e frameworks de front-end. A interação vem de links, formulários e estados nativos do navegador; o acabamento vem dos tokens, não de efeitos.",
+    "keyCharacteristics": [
+      "Um único acento índigo, usado em ações, links e destaques.",
+      "Superfícies brancas sobre fundo acinzentado, com borda fina e sombra baixa.",
+      "Tipografia de sistema, sem fontes externas.",
+      "Raios suaves (8/14/20 px) e nenhum ângulo decorativo.",
+      "Dark mode automático via prefers-color-scheme.",
+      "Movimento mínimo e desligável via prefers-reduced-motion."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "O índigo é o único acento. Não introduza uma segunda cor de marca; cores fora da paleta só entram como semântica de estado (erro, sucesso) ou como conteúdo do adotante.",
+        "section": "colors"
+      },
+      {
+        "name": "The Contrast Pair Rule",
+        "body": "Cada cor de primeiro plano vem acompanhada do seu par de fundo (--text/--bg, --danger/--danger-soft). Ao rebrandar, troque os dois juntos e valide o contraste.",
+        "section": "colors"
+      },
+      {
+        "name": "The Native Stack Rule",
+        "body": "Use var(--font) para todo texto. Não adicione fontes externas, @font-face remoto ou CDN: a CSP e o build estático não as preveem.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hierarchy-Not-Weight Rule",
+        "body": "Diferencie níveis por tamanho, cor e espaçamento antes de recorrer a pesos extremos; o sistema usa no máximo 800.",
+        "section": "typography"
+      },
+      {
+        "name": "The Border-First Rule",
+        "body": "Todo cartão tem borda de 1 px. A sombra complementa a borda; ela não substitui o contorno nem cria cartões flutuantes sem borda.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do usar var(--font) e os tokens de cor/raio em :root; eles são o contrato do sistema e a única fonte de verdade.",
+      "Do manter o contraste AA ao trocar tokens: valide texto principal, texto atenuado, botão primário e links no claro e no escuro.",
+      "Do garantir foco visível com :focus-visible e manter o .skip-link como primeiro elemento focável.",
+      "Do respeitar prefers-reduced-motion; toda transição nova deve continuar coberta pela regra global de redução.",
+      "Do preferir HTML semântico e os componentes existentes (card, form, btn, alert, flash, details, badge) antes de criar novos.",
+      "Do manter o dark mode completo: cada token claro precisa de um par escuro coerente dentro de @media (prefers-color-scheme: dark)."
+    ],
+    "donts": [
+      "Don't adicionar JavaScript, CDN, framework de front-end ou fonte externa; a aplicação é SSR com CSP estrita e binário estático.",
+      "Don't introduzir uma segunda cor de marca; use o acento único e as cores semânticas.",
+      "Don't usar sombras fortes, brilhos, gradientes decorativos ou vidro (glassmorphism); a profundidade é baixa e a borda é obrigatória.",
+      "Don't redesenhar a estrutura do CSS ao rebrandar; troque os valores dos tokens, não as classes."
+    ]
+  }
+}
