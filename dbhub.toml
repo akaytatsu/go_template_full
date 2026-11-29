@@ -1,0 +1,29 @@
+# Conexão somente leitura usada pelo MCP do Postgres (DBHub).
+# Os valores vêm do src/.env.sample, com POSTGRES_HOST ajustado para o
+# loopback: o Compose publica o banco em 127.0.0.1:5432 e o MCP roda no host,
+# fora da rede do Compose (onde o host seria "db").
+# Credenciais de DESENVOLVIMENTO apenas — nunca use este arquivo em produção.
+
+[[sources]]
+id = "local"
+dsn = "postgresql://postgres:postgres@127.0.0.1:5432/gotemplate?sslmode=disable"
+connection_timeout = 10
+query_timeout = 15
+
+[[tools]]
+name = "execute_sql"
+source = "local"
+readonly = true
+max_rows = 1000
+
+[[tools]]
+name = "search_objects"
+source = "local"
+
+[[tools]]
+name = "explain_sql"
+source = "local"
+
+[[tools]]
+name = "health_check"
+source = "local"
