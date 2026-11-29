@@ -5,6 +5,8 @@
 .DS_Store
 
 .env
+.env.*
+!**/.env.sample
 *.log
 tmp/
 coverage.html
@@ -50,5 +52,14 @@ trivy-report.json
 coverage.out
 *.local.json
 go.work.sum
+
+# Chaves e certificados privados — nunca versionar
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
 
 # End of https://www.toptal.com/developers/gitignore/api/go

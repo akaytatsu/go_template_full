@@ -19,8 +19,13 @@ var validate *validator.Validate = validator.New()
 // declaradas na tag `validate` de EntityUser.Password.
 //
 // A validação é feita antes do bcrypt: checar o hash (sempre 60 caracteres)
-// não diria nada sobre a senha que o usuário escolheu.
+// não diria nada sobre a senha que o usuário escolheu. O teto de 72 bytes é o
+// limite do bcrypt — acima dele a senha seria truncada silenciosamente.
 func ValidateRawPassword(raw string) error {
+	if len(raw) > maxPasswordBytes {
+		return fmt.Errorf("password must be at most %d bytes", maxPasswordBytes)
+	}
+
 	return validate.Var(raw, "required,min=8,max=120")
 }
 

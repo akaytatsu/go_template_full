@@ -1,0 +1,13 @@
+{{define "content"}}
+<section class="error-page">
+  <div class="card error-card">
+    {{if .Status}}<p class="error-code">{{.Status}}</p>{{end}}
+    <h1 class="error-title">{{.Title}}</h1>
+    <p class="error-message">{{.Message}}</p>
+    <div class="error-actions">
+      <a class="btn btn-primary" href="/dashboard">Ir para o painel</a>
+      <a class="btn btn-ghost" href="/login">Entrar</a>
+    </div>
+  </div>
+</section>
+{{end}}

@@ -4,6 +4,7 @@ import (
 	"app/api/middleware"
 	"app/entity"
 	"app/mocks"
+	"app/web"
 	"context"
 	"errors"
 	"net/http"
@@ -20,156 +21,27 @@ func init() {
 	gin.SetMode(gin.TestMode)
 }
 
-// run monta uma rota protegida pelo middleware e devolve a resposta e se o
-// handler final chegou a ser executado.
-func run(t *testing.T, mw gin.HandlerFunc, authorization string) (*httptest.ResponseRecorder, bool) {
+func newRenderer(t *testing.T) *web.Renderer {
 	t.Helper()
 
-	reached := false
+	renderer, err := web.NewRenderer()
+	require.NoError(t, err)
 
-	r := gin.New()
-	r.GET("/protegida", mw, func(c *gin.Context) {
-		reached = true
-		c.JSON(http.StatusOK, gin.H{"ok": true})
-	})
+	return renderer
+}
 
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/protegida", nil)
-	if authorization != "" {
-		req.Header.Set("Authorization", authorization)
+func request(t *testing.T, r *gin.Engine, method, path string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+	t.Helper()
+
+	req := httptest.NewRequestWithContext(context.Background(), method, path, nil)
+	for _, cookie := range cookies {
+		req.AddCookie(cookie)
 	}
 
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
-	return w, reached
-}
-
-// Regressão: os middlewares chamavam c.Abort() sem `return` e caíam em
-// strings.Split(header, " ")[1], estourando index out of range.
-func TestAuthenticatedMiddleware_MalformedHeaderDoesNotPanic(t *testing.T) {
-	headers := map[string]string{
-		"ausente":            "",
-		"sem espaco":         "xyz",
-		"bearer sem token":   "Bearer",
-		"bearer token vazio": "Bearer ",
-		"esquema errado":     "Basic dXNlcjpwYXNz",
-	}
-
-	for name, header := range headers {
-		t.Run(name, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			defer ctrl.Finish()
-
-			// Header inválido: o usecase não deve nem ser consultado.
-			usecase := mocks.NewMockIUsecaseUser(ctrl)
-
-			assert.NotPanics(t, func() {
-				w, reached := run(t, middleware.AuthenticatedMiddleware(usecase), header)
-
-				assert.Equal(t, http.StatusUnauthorized, w.Code)
-				assert.False(t, reached, "handler protegido não deve executar")
-			})
-		})
-	}
-}
-
-func TestAuthenticatedMiddleware_InvalidToken(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	usecase := mocks.NewMockIUsecaseUser(ctrl)
-	usecase.EXPECT().GetUserByToken("token-invalido").Return(nil, errors.New("invalid token"))
-
-	w, reached := run(t, middleware.AuthenticatedMiddleware(usecase), "Bearer token-invalido")
-
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
-	assert.False(t, reached)
-}
-
-// Regressão: com o repositório engolindo o erro de not-found, o usecase podia
-// devolver (nil, nil) e o middleware fazia *user num ponteiro nil.
-func TestAuthenticatedMiddleware_NilUserDoesNotPanic(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	usecase := mocks.NewMockIUsecaseUser(ctrl)
-	usecase.EXPECT().GetUserByToken("token").Return(nil, nil)
-
-	assert.NotPanics(t, func() {
-		w, reached := run(t, middleware.AuthenticatedMiddleware(usecase), "Bearer token")
-
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
-		assert.False(t, reached)
-	})
-}
-
-func TestAuthenticatedMiddleware_Success(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	expected := &entity.EntityUser{ID: 7, Email: "user@example.com"}
-
-	usecase := mocks.NewMockIUsecaseUser(ctrl)
-	usecase.EXPECT().GetUserByToken("token-ok").Return(expected, nil)
-
-	var fromContext entity.EntityUser
-	var ok bool
-
-	r := gin.New()
-	r.GET("/protegida", middleware.AuthenticatedMiddleware(usecase), func(c *gin.Context) {
-		fromContext, ok = middleware.CurrentUser(c)
-		c.Status(http.StatusOK)
-	})
-
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/protegida", nil)
-	req.Header.Set("Authorization", "Bearer token-ok")
-
-	w := httptest.NewRecorder()
-	r.ServeHTTP(w, req)
-
-	require.Equal(t, http.StatusOK, w.Code)
-	require.True(t, ok, "CurrentUser deve encontrar o usuário no contexto")
-	assert.Equal(t, 7, fromContext.ID)
-}
-
-func TestAdminMiddleware_RejectsNonAdmin(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	usecase := mocks.NewMockIUsecaseUser(ctrl)
-	usecase.EXPECT().GetUserByToken("token").Return(&entity.EntityUser{ID: 1, IsAdmin: false}, nil)
-
-	w, reached := run(t, middleware.AdminMiddleware(usecase), "Bearer token")
-
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
-	assert.False(t, reached)
-}
-
-func TestAdminMiddleware_AllowsAdmin(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	usecase := mocks.NewMockIUsecaseUser(ctrl)
-	usecase.EXPECT().GetUserByToken("token").Return(&entity.EntityUser{ID: 1, IsAdmin: true}, nil)
-
-	w, reached := run(t, middleware.AdminMiddleware(usecase), "Bearer token")
-
-	assert.Equal(t, http.StatusOK, w.Code)
-	assert.True(t, reached)
-}
-
-func TestAdminMiddleware_MalformedHeaderDoesNotPanic(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	usecase := mocks.NewMockIUsecaseUser(ctrl)
-
-	assert.NotPanics(t, func() {
-		w, reached := run(t, middleware.AdminMiddleware(usecase), "xyz")
-
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
-		assert.False(t, reached)
-	})
+	return w
 }
 
 func TestCurrentUser_WithoutMiddleware(t *testing.T) {
@@ -180,83 +52,179 @@ func TestCurrentUser_WithoutMiddleware(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// runWithUser monta /user/:id com o usuário já colocado no contexto (como o
-// AuthenticatedMiddleware faria) e o middleware de autorização sob teste.
-func runWithUser(t *testing.T, user *entity.EntityUser, path string, mw gin.HandlerFunc) (*httptest.ResponseRecorder, bool) {
-	t.Helper()
+func TestLoadUser_NoCookieIsAnonymous(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
 
-	reached := false
+	// Sem cookie, o usecase nem é consultado.
+	usecase := mocks.NewMockIUsecaseUser(ctrl)
+
+	var found bool
 
 	r := gin.New()
-
-	handlers := make([]gin.HandlerFunc, 0, 3)
-	if user != nil {
-		handlers = append(handlers, func(c *gin.Context) {
-			c.Set(middleware.ContextUserKey, *user)
-		})
-	}
-
-	handlers = append(handlers, mw, func(c *gin.Context) {
-		reached = true
+	r.Use(middleware.LoadUser(usecase))
+	r.GET("/", func(c *gin.Context) {
+		_, found = middleware.CurrentUser(c)
 		c.Status(http.StatusOK)
 	})
 
-	r.GET("/user/:id", handlers...)
-
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, path, nil)
-	w := httptest.NewRecorder()
-	r.ServeHTTP(w, req)
-
-	return w, reached
-}
-
-// Regressão: /api/user só tinha autenticação, então qualquer usuário logado
-// podia gerenciar outras contas.
-func TestRequireAdmin_RejectsNonAdmin(t *testing.T) {
-	w, reached := runWithUser(t, &entity.EntityUser{ID: 2, IsAdmin: false}, "/user/2", middleware.RequireAdmin())
-
-	assert.Equal(t, http.StatusForbidden, w.Code)
-	assert.False(t, reached, "handler restrito não deve executar")
-}
-
-func TestRequireAdmin_AllowsAdmin(t *testing.T) {
-	w, reached := runWithUser(t, &entity.EntityUser{ID: 1, IsAdmin: true}, "/user/2", middleware.RequireAdmin())
+	w := request(t, r, http.MethodGet, "/")
 
 	assert.Equal(t, http.StatusOK, w.Code)
-	assert.True(t, reached)
+	assert.False(t, found)
 }
 
-func TestRequireAdmin_WithoutAuthenticatedUser(t *testing.T) {
-	w, reached := runWithUser(t, nil, "/user/2", middleware.RequireAdmin())
+func TestLoadUser_ResolvesSessionCookie(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
 
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
-	assert.False(t, reached)
+	usecase := mocks.NewMockIUsecaseUser(ctrl)
+	usecase.EXPECT().GetUserByToken("token-ok").
+		Return(&entity.EntityUser{ID: 7, Email: "user@example.com"}, nil)
+
+	var (
+		fromContext entity.EntityUser
+		ok          bool
+	)
+
+	r := gin.New()
+	r.Use(middleware.LoadUser(usecase))
+	r.GET("/", func(c *gin.Context) {
+		fromContext, ok = middleware.CurrentUser(c)
+		c.Status(http.StatusOK)
+	})
+
+	w := request(t, r, http.MethodGet, "/", &http.Cookie{
+		Name:  web.SessionCookieName,
+		Value: "token-ok",
+	})
+
+	require.Equal(t, http.StatusOK, w.Code)
+	require.True(t, ok)
+	assert.Equal(t, 7, fromContext.ID)
 }
 
-func TestRequireSelfOrAdmin_AllowsSelf(t *testing.T) {
-	w, reached := runWithUser(t, &entity.EntityUser{ID: 2, IsAdmin: false}, "/user/2", middleware.RequireSelfOrAdmin())
+// Cookie inválido não pode bloquear a navegação: a requisição segue anônima e o
+// cookie é limpo.
+func TestLoadUser_ClearsInvalidCookie(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	usecase := mocks.NewMockIUsecaseUser(ctrl)
+	usecase.EXPECT().GetUserByToken("token-ruim").
+		Return(nil, errors.New("invalid token"))
+
+	var found bool
+
+	r := gin.New()
+	r.Use(middleware.LoadUser(usecase))
+	r.GET("/", func(c *gin.Context) {
+		_, found = middleware.CurrentUser(c)
+		c.Status(http.StatusOK)
+	})
+
+	w := request(t, r, http.MethodGet, "/", &http.Cookie{
+		Name:  web.SessionCookieName,
+		Value: "token-ruim",
+	})
 
 	assert.Equal(t, http.StatusOK, w.Code)
-	assert.True(t, reached)
+	assert.False(t, found)
+
+	cleared := findCookie(t, w, web.SessionCookieName)
+	require.NotNil(t, cleared)
+	assert.Less(t, cleared.MaxAge, 0)
 }
 
-func TestRequireSelfOrAdmin_AllowsAdminForAnotherUser(t *testing.T) {
-	w, reached := runWithUser(t, &entity.EntityUser{ID: 1, IsAdmin: true}, "/user/2", middleware.RequireSelfOrAdmin())
+func findCookie(t *testing.T, w *httptest.ResponseRecorder, name string) *http.Cookie {
+	t.Helper()
+
+	for _, cookie := range w.Result().Cookies() {
+		if cookie.Name == name {
+			return cookie
+		}
+	}
+
+	return nil
+}
+
+func TestRequireAuth_RedirectsAnonymousWithNext(t *testing.T) {
+	r := gin.New()
+	r.GET("/dashboard", middleware.RequireAuth(), func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
+
+	w := request(t, r, http.MethodGet, "/dashboard?tab=perfil")
+
+	assert.Equal(t, http.StatusSeeOther, w.Code)
+	assert.Equal(t, "/login?next=%2Fdashboard%3Ftab%3Dperfil", w.Header().Get("Location"))
+}
+
+func TestRequireAuth_AllowsAuthenticated(t *testing.T) {
+	r := gin.New()
+	r.Use(func(c *gin.Context) {
+		c.Set(middleware.ContextUserKey, entity.EntityUser{ID: 1})
+	})
+	r.GET("/dashboard", middleware.RequireAuth(), func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
+
+	w := request(t, r, http.MethodGet, "/dashboard")
 
 	assert.Equal(t, http.StatusOK, w.Code)
-	assert.True(t, reached)
 }
 
-func TestRequireSelfOrAdmin_RejectsAnotherUser(t *testing.T) {
-	w, reached := runWithUser(t, &entity.EntityUser{ID: 2, IsAdmin: false}, "/user/3", middleware.RequireSelfOrAdmin())
+// Logout anônimo não deve carregar `next`, senão o usuário volta ao POST.
+func TestRequireAuth_LogoutRedirectHasNoNext(t *testing.T) {
+	r := gin.New()
+	r.POST("/logout", middleware.RequireAuth(), func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
 
-	assert.Equal(t, http.StatusForbidden, w.Code)
-	assert.False(t, reached)
+	w := request(t, r, http.MethodPost, "/logout")
+
+	assert.Equal(t, http.StatusSeeOther, w.Code)
+	assert.Equal(t, "/login", w.Header().Get("Location"))
 }
 
-func TestRequireSelfOrAdmin_RejectsInvalidID(t *testing.T) {
-	w, reached := runWithUser(t, &entity.EntityUser{ID: 2}, "/user/abc", middleware.RequireSelfOrAdmin())
+func TestRequireAdmin(t *testing.T) {
+	t.Run("sem usuario devolve 403", func(t *testing.T) {
+		r := gin.New()
+		r.GET("/admin", middleware.RequireAdmin(newRenderer(t)), func(c *gin.Context) {
+			c.Status(http.StatusOK)
+		})
 
-	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.False(t, reached)
+		w := request(t, r, http.MethodGet, "/admin")
+
+		assert.Equal(t, http.StatusForbidden, w.Code)
+		assert.Contains(t, w.Body.String(), "Acesso negado")
+	})
+
+	t.Run("usuario comum devolve 403", func(t *testing.T) {
+		r := gin.New()
+		r.Use(func(c *gin.Context) {
+			c.Set(middleware.ContextUserKey, entity.EntityUser{ID: 2, IsAdmin: false})
+		})
+		r.GET("/admin", middleware.RequireAdmin(newRenderer(t)), func(c *gin.Context) {
+			c.Status(http.StatusOK)
+		})
+
+		w := request(t, r, http.MethodGet, "/admin")
+
+		assert.Equal(t, http.StatusForbidden, w.Code)
+	})
+
+	t.Run("administrador passa", func(t *testing.T) {
+		r := gin.New()
+		r.Use(func(c *gin.Context) {
+			c.Set(middleware.ContextUserKey, entity.EntityUser{ID: 1, IsAdmin: true})
+		})
+		r.GET("/admin", middleware.RequireAdmin(newRenderer(t)), func(c *gin.Context) {
+			c.Status(http.StatusOK)
+		})
+
+		w := request(t, r, http.MethodGet, "/admin")
+
+		assert.Equal(t, http.StatusOK, w.Code)
+	})
 }

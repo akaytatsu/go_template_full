@@ -313,7 +313,7 @@ func TestUsecaseUser_GetUserByTokenRejectsInactive(t *testing.T) {
 
 	userWithToken := entity.EntityUser{ID: 1}
 
-	token, _, err := userWithToken.JWTTokenGenerator()
+	token, err := userWithToken.JWTTokenGenerator()
 	require.NoError(t, err)
 
 	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)
@@ -333,7 +333,7 @@ func TestUsecaseUser_GetUserByTokenAllowsActive(t *testing.T) {
 
 	userWithToken := entity.EntityUser{ID: 1}
 
-	token, _, err := userWithToken.JWTTokenGenerator()
+	token, err := userWithToken.JWTTokenGenerator()
 	require.NoError(t, err)
 
 	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)

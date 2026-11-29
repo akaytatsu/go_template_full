@@ -4,6 +4,7 @@ import (
 	"app/entity"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -59,6 +60,12 @@ func TestValidateRawPassword(t *testing.T) {
 	assert.Error(t, entity.ValidateRawPassword("abc"))
 	assert.Error(t, entity.ValidateRawPassword("1234567"), "7 caracteres ainda é curto")
 	assert.Error(t, entity.ValidateRawPassword(string(make([]byte, 121))))
+
+	// O bcrypt trunca acima de 72 bytes; rejeitamos em vez de aceitar o corte.
+	assert.NoError(t, entity.ValidateRawPassword(strings.Repeat("a", 72)))
+	assert.Error(t, entity.ValidateRawPassword(strings.Repeat("a", 73)))
+	assert.Error(t, entity.ValidateRawPassword(strings.Repeat("ç", 37)),
+		"37 caracteres multibyte passam de 72 bytes")
 }
 
 // Regressão de segurança: a API devolvia o hash bcrypt no corpo da resposta

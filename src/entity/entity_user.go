@@ -2,6 +2,8 @@ package entity
 
 import (
 	"app/config"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"time"
@@ -22,14 +24,38 @@ var (
 	ErrInactiveUser = errors.New("user is inactive")
 )
 
-// signingMethod é o único algoritmo aceito na validação de tokens. Restringir
-// a lista evita ataques de algorithm confusion.
-var signingMethod = jwt.SigningMethodHS256
+const (
+	// signingMethod é o único algoritmo aceito na validação de tokens.
+	// Restringir a lista evita ataques de algorithm confusion.
+	signingMethod = "HS256"
+
+	// tokenIssuer identifica os tokens emitidos por esta aplicação.
+	tokenIssuer = "app"
+	// tokenTypeAccess marca tokens de sessão. Um refresh token, se um dia
+	// existir, usaria outro valor e não passaria na validação de sessão.
+	tokenTypeAccess = "access"
+
+	// sessionDuration é a duração do cookie e do JWT de sessão.
+	sessionDuration = 24 * time.Hour
+
+	// bcryptCost sobe o custo de 10 (padrão) para 12. Hashes antigos, gravados
+	// com custo 10, continuam verificando normalmente.
+	bcryptCost = 12
+
+	// maxPasswordBytes é o teto do bcrypt: acima de 72 bytes a senha é
+	// truncada silenciosamente, então rejeitamos em vez de aceitar um recorte.
+	maxPasswordBytes = 72
+)
+
+var signingMethodJWT = jwt.SigningMethodHS256
 
 type SignedDetails struct {
-	ID    int
-	Name  string
-	Email string
+	ID int `json:"id"`
+
+	// TokenType é a claim `typ`. Sem ela, um token de outro propósito (ex.:
+	// refresh) seria aceito como sessão.
+	TokenType string `json:"typ"`
+
 	jwt.RegisteredClaims
 }
 
@@ -44,20 +70,22 @@ type EntityUserFilters struct {
 }
 
 type EntityUser struct {
-	ID        int
-	Name      string    `json:"name"       validate:"required,min=3,max=120"`
-	Email     string    `json:"email"      validate:"required,email"`
-	Password  string    `json:"password"   validate:"required,min=8,max=120"`
-	IsAdmin   bool      `json:"is_admin" gorm:"default:false"`
-	Active    bool      `json:"active" gorm:"default:true"`
+	ID int
+
+	Name     string `json:"name"     validate:"required,min=3,max=120"`
+	Email    string `json:"email"    gorm:"uniqueIndex" validate:"required,email"`
+	Password string `json:"password" validate:"required,min=8,max=120"`
+	IsAdmin  bool   `json:"is_admin" gorm:"default:false"`
+	Active   bool   `json:"active"   gorm:"default:true"`
+
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // MarshalJSON serializa o usuário omitindo Password: o hash bcrypt não deve
-// sair em nenhuma resposta da API (antes /api/user/me e /api/user/list o
-// devolviam). O unmarshal segue usando as tags normais, então os payloads de
-// criação e atualização continuam aceitando `password`.
+// sair em nenhuma resposta. Mantido como defesa em profundidade mesmo sem API
+// JSON. O unmarshal segue usando as tags normais, então os payloads de criação
+// e atualização continuam aceitando `password`.
 func (u EntityUser) MarshalJSON() ([]byte, error) {
 	type publicUser struct {
 		ID        int       `json:"ID"`
@@ -109,12 +137,7 @@ func NewUser(userParam EntityUser) (*EntityUser, error) {
 }
 
 func (u *EntityUser) ValidatePassword(p string) error {
-	err := bcrypt.CompareHashAndPassword([]byte(u.Password), []byte(p))
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return bcrypt.CompareHashAndPassword([]byte(u.Password), []byte(p))
 }
 
 func (u *EntityUser) Validate() error {
@@ -145,8 +168,7 @@ func (u *EntityUser) UpdatePassword(newPassword string) error {
 // quebra a autenticação. Use apenas no caminho de criação, sobre um EntityUser
 // que ainda tem a senha em texto puro.
 func (u *EntityUser) GetValidated() error {
-	err := u.Validate()
-	if err != nil {
+	if err := u.Validate(); err != nil {
 		return err
 	}
 
@@ -159,37 +181,33 @@ func (u *EntityUser) GetValidated() error {
 	return nil
 }
 
-func (u *EntityUser) JWTTokenGenerator() (signedToken string, signedRefreshToken string, err error) {
+// JWTTokenGenerator emite um único token de sessão de 24 horas. Não há refresh
+// token: o usuário refaz login quando o cookie expira.
+func (u *EntityUser) JWTTokenGenerator() (string, error) {
+	jti, err := randomTokenID()
+	if err != nil {
+		return "", err
+	}
+
+	now := time.Now()
+
 	claims := SignedDetails{
-		ID:    u.ID,
-		Name:  u.Name,
-		Email: u.Email,
+		ID:        u.ID,
+		TokenType: tokenTypeAccess,
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour * 24)),
+			Issuer:    tokenIssuer,
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(sessionDuration)),
+			ID:        jti,
 		},
 	}
 
-	refreshClaims := SignedDetails{
-		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour * 24 * 7 * 365)),
-		},
-	}
-
-	token, err := jwt.NewWithClaims(signingMethod, claims).SignedString([]byte(config.EnvironmentVariables.JWT_SECRET_KEY))
-	if err != nil {
-		return "", "", err
-	}
-
-	refreshToken, err := jwt.NewWithClaims(signingMethod, refreshClaims).SignedString([]byte(config.EnvironmentVariables.JWT_SECRET_KEY))
-	if err != nil {
-		return "", "", err
-	}
-
-	return token, refreshToken, nil
+	return jwt.NewWithClaims(signingMethodJWT, claims).SignedString([]byte(config.EnvironmentVariables.JWT_SECRET_KEY))
 }
 
 // ValidateToken devolve as claims de um token assinado. A expiração é validada
-// pelo próprio jwt/v5, que retorna jwt.ErrTokenExpired.
+// pelo próprio jwt/v5, que retorna jwt.ErrTokenExpired. Exigimos expiração,
+// emissor e o tipo `access` para reduzir a superfície de tokens aceitos.
 func (u *EntityUser) ValidateToken(signedToken string) (*SignedDetails, error) {
 	token, err := jwt.ParseWithClaims(
 		signedToken,
@@ -197,7 +215,9 @@ func (u *EntityUser) ValidateToken(signedToken string) (*SignedDetails, error) {
 		func(token *jwt.Token) (any, error) {
 			return []byte(config.EnvironmentVariables.JWT_SECRET_KEY), nil
 		},
-		jwt.WithValidMethods([]string{signingMethod.Alg()}),
+		jwt.WithValidMethods([]string{signingMethod}),
+		jwt.WithExpirationRequired(),
+		jwt.WithIssuer(tokenIssuer),
 	)
 	if err != nil {
 		return nil, err
@@ -212,11 +232,27 @@ func (u *EntityUser) ValidateToken(signedToken string) (*SignedDetails, error) {
 		return nil, ErrInvalidClaims
 	}
 
+	if claims.TokenType != tokenTypeAccess {
+		return nil, ErrInvalidToken
+	}
+
 	return claims, nil
 }
 
+// randomTokenID gera o jti do token com crypto/rand. O valor aleatório garante
+// que dois logins do mesmo usuário produzam tokens distintos (rotação de
+// sessão) mesmo dentro do mesmo segundo.
+func randomTokenID() (string, error) {
+	buf := make([]byte, 16)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+
+	return hex.EncodeToString(buf), nil
+}
+
 func GeneratePassword(raw string) (string, error) {
-	hash, err := bcrypt.GenerateFromPassword([]byte(raw), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(raw), bcryptCost)
 	if err != nil {
 		return "", err
 	}

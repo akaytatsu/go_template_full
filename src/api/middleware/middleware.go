@@ -2,9 +2,9 @@ package middleware
 
 import (
 	"app/entity"
+	"app/web"
 	"net/http"
-	"strconv"
-	"strings"
+	"net/url"
 
 	usecase_user "app/usecase/user"
 
@@ -28,120 +28,60 @@ func CurrentUser(c *gin.Context) (entity.EntityUser, bool) {
 	return user, ok
 }
 
-// bearerToken extrai o token de um header Authorization no formato
-// "Bearer <token>". Retorna ok=false para header ausente, esquema diferente de
-// Bearer ou token vazio.
-func bearerToken(c *gin.Context) (string, bool) {
-	scheme, token, found := strings.Cut(c.GetHeader("Authorization"), " ")
-	if !found {
-		return "", false
-	}
-
-	if !strings.EqualFold(strings.TrimSpace(scheme), "bearer") {
-		return "", false
-	}
-
-	token = strings.TrimSpace(token)
-
-	return token, token != ""
-}
-
-// authenticate resolve o usuário do header Authorization. Em qualquer falha
-// responde 401 e aborta, com retorno nil.
-func authenticate(c *gin.Context, usecase usecase_user.IUsecaseUser, message string) *entity.EntityUser {
-	token, ok := bearerToken(c)
-	if !ok {
-		abortUnauthorized(c, message)
-		return nil
-	}
-
-	user, err := usecase.GetUserByToken(token)
-	if err != nil || user == nil {
-		abortUnauthorized(c, "Unauthorized")
-		return nil
-	}
-
-	return user
-}
-
-func abortUnauthorized(c *gin.Context, message string) {
-	c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": message})
-}
-
-func AuthenticatedMiddleware(usercase usecase_user.IUsecaseUser) gin.HandlerFunc {
+// LoadUser resolve o usuário do cookie de sessão e o coloca no contexto. Cookie
+// ausente, inválido ou expirado não bloqueia a requisição: ela segue anônima e
+// o cookie é limpo.
+func LoadUser(usecase usecase_user.IUsecaseUser) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		user := authenticate(c, usercase, "Unauthorized")
-		if user == nil {
-			return
+		token, err := c.Cookie(web.SessionCookieName)
+		if err == nil && token != "" {
+			user, err := usecase.GetUserByToken(token)
+			if err == nil && user != nil {
+				c.Set(ContextUserKey, *user)
+			} else {
+				// Token inválido/expirado ou usuário desativado: remove o
+				// cookie para não repetir a consulta a cada request.
+				web.ClearSessionCookie(c.Writer)
+			}
 		}
 
-		c.Set(ContextUserKey, *user)
 		c.Next()
 	}
 }
 
-func AdminMiddleware(usercase usecase_user.IUsecaseUser) gin.HandlerFunc {
+// RequireAuth redireciona usuários anônimos para o login, preservando o destino
+// em `next` (sanitizado depois pelo handler). POST /logout não leva `next` para
+// não devolver o usuário à tela de logout.
+func RequireAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		user := authenticate(c, usercase, "Not Authenticated")
-		if user == nil {
+		if _, ok := CurrentUser(c); ok {
+			c.Next()
+
 			return
 		}
 
-		if !user.IsAdmin {
-			abortUnauthorized(c, "Unauthorized")
-			return
+		target := "/login"
+		if c.Request.Method != http.MethodPost || c.Request.URL.Path != "/logout" {
+			target = "/login?next=" + url.QueryEscape(c.Request.URL.RequestURI())
 		}
 
-		c.Set(ContextUserKey, *user)
-		c.Next()
+		c.Redirect(http.StatusSeeOther, target)
+		c.Abort()
 	}
 }
 
-// RequireAdmin permite apenas usuários administradores já resolvidos pelo
-// AuthenticatedMiddleware. Diferente de AdminMiddleware, não revalida o token:
-// é pensado para ser montado por rota, depois da autenticação do grupo.
-func RequireAdmin() gin.HandlerFunc {
+// RequireAdmin responde 403 HTML para quem não é administrador. Fica disponível
+// para futuras rotas administrativas; nenhuma rota atual o usa.
+func RequireAdmin(renderer *web.Renderer) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		user, ok := CurrentUser(c)
-		if !ok {
-			abortUnauthorized(c, "Unauthorized")
-			return
-		}
+		if !ok || !user.IsAdmin {
+			renderer.RenderError(c.Writer, http.StatusForbidden)
+			c.Abort()
 
-		if !user.IsAdmin {
-			abortForbidden(c)
-			return
-		}
-
-		c.Next()
-	}
-}
-
-// RequireSelfOrAdmin permite acesso ao próprio usuário (path param `id`) ou a
-// administradores. Também pressupõe AuthenticatedMiddleware no grupo.
-func RequireSelfOrAdmin() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		user, ok := CurrentUser(c)
-		if !ok {
-			abortUnauthorized(c, "Unauthorized")
-			return
-		}
-
-		id, err := strconv.Atoi(c.Param("id"))
-		if err != nil || id <= 0 {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": "Invalid user id"})
-			return
-		}
-
-		if user.ID != id && !user.IsAdmin {
-			abortForbidden(c)
 			return
 		}
 
 		c.Next()
 	}
-}
-
-func abortForbidden(c *gin.Context) {
-	c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": "Forbidden"})
 }

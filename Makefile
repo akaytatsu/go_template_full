@@ -49,11 +49,11 @@ _ensure_env:
 	fi
 
 init: _ensure_env ## Prepara o projeto (cria src/.env e instala o gopls)
-	go install golang.org/x/tools/gopls@v0.23.0
+	go install golang.org/x/tools/gopls@v0.24.0
 
 install_deps: ## Instala as ferramentas de lint/format/hot-reload no host
 	@echo "Installing dependencies..."
-	go install mvdan.cc/gofumpt@v0.11.0
+	go install mvdan.cc/gofumpt@v0.12.0
 	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 	go install github.com/air-verse/air@v1.67.4
 
@@ -100,7 +100,7 @@ logf: ## Segue o log do app
 logs: ## Segue o log de todos os serviços
 	$(COMPOSE) logs -f --tail 200
 
-logger: ## Segue o log de um serviço específico (ex.: make logger kafka)
+logger: ## Segue o log de um serviço específico (ex.: make logger db)
 	$(COMPOSE) logs -f --tail 200 $(ARGS)
 
 # ============================================================================
@@ -157,30 +157,15 @@ lint: fmt lint-fix lint-validate ## Formata, corrige e valida
 	@echo "Linting completed successfully."
 
 # ============================================================================
-# Docs
-# ============================================================================
-swagger: ## [container] Regenera a documentação Swagger
-	$(COMPOSE) exec app swag init
-
-# ============================================================================
 # Utilitários
 # ============================================================================
 chown_project: ## Devolve a posse dos arquivos ao usuário atual
 	sudo chown -R "$(shell id -u):$(shell id -g)" ./
 
-install_generator: ## Instala o gerador de CRUD
-	npm install -g generator-go-clean-architecture-crud
-
-update_generator: ## Atualiza o gerador de CRUD
-	npm update -g generator-go-clean-architecture-crud
-
-generator_crud: ## Roda o gerador de CRUD
-	yo go-clean-architecture-crud
-
 # ============================================================================
 # Segurança
 # ============================================================================
-TRIVY_IMAGE ?= aquasec/trivy:latest
+TRIVY_IMAGE ?= aquasec/trivy:0.76.2
 TRIVY_FS = docker run --rm -v $(BASE_PATH):/project -v trivy-cache:/root/.cache/trivy $(TRIVY_IMAGE) fs \
 	--scanners vuln,misconfig,secret
 
@@ -218,8 +203,7 @@ clean-trivy-cache: ## Limpa o cache do Trivy
 .PHONY: help init install_deps _ensure_env up up-prod stop down restart status \
 	_rebuild sh run log logf logs logger dep_install auto_install mod_tidy \
 	update-deps generate test test-watch test-watch-web coverage fmt \
-	lint-validate lint-fix lint swagger chown_project install_generator \
-	update_generator generator_crud vulncheck security-scan \
+	lint-validate lint-fix lint chown_project vulncheck security-scan \
 	security-scan-blocking security-scan-json security-scan-table \
 	security-scan-image clean-trivy-cache
 

@@ -1,0 +1,17 @@
+{{define "base"}}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+{{template "head" .}}
+</head>
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+{{template "header" .}}
+<div class="page">
+{{template "flash" .}}
+<main id="conteudo" class="site-main">
+{{block "content" .}}{{end}}
+</main>
+</div>
+{{template "footer" .}}
+</body>
+</html>{{end}}
