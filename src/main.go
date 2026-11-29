@@ -4,8 +4,9 @@ import (
 	"app/api"
 	"app/config"
 	"app/cron"
+	"app/infrastructure/bootstrap"
 	"app/infrastructure/postgres"
-	"app/kafka"
+	"app/infrastructure/repository"
 	"context"
 	"flag"
 	"fmt"
@@ -57,14 +58,12 @@ func run() error {
 		return fmt.Errorf("erro ao rodar as migrations: %w", err)
 	}
 
-	// Repository and usecase initialization can be added here if needed
-	// usecase := usecase_user.NewService(
-	//	repository.NewUserPostgres(conn),
-	// )
-
-	defer kafka.Close()
-
-	go kafka.StartKafka(ctx, conn)
+	// Sem API de criação de usuário, o login só funciona se existir ao menos um
+	// administrador. O seed é idempotente e nunca altera um usuário existente.
+	repo := repository.NewUserPostgres(conn)
+	if err := bootstrap.EnsureDefaultAdmin(repo, config.EnvironmentVariables); err != nil {
+		return fmt.Errorf("erro ao garantir o administrador padrão: %w", err)
+	}
 
 	return api.StartWebServer(ctx, conn)
 }

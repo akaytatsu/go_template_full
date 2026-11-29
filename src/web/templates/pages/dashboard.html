@@ -1,0 +1,53 @@
+{{define "content"}}
+{{with .User}}
+<section class="dashboard">
+  <div class="welcome">
+    <h1>Olá, {{.Name}}</h1>
+    <p>Bem-vindo de volta ao painel.</p>
+  </div>
+  <div class="grid">
+    <article class="card">
+      <h2 class="card-title">Perfil</h2>
+      <dl class="details">
+        <div class="detail">
+          <dt>Nome</dt>
+          <dd>{{.Name}}</dd>
+        </div>
+        <div class="detail">
+          <dt>E-mail</dt>
+          <dd>{{.Email}}</dd>
+        </div>
+        <div class="detail">
+          <dt>Papel</dt>
+          <dd>{{if .IsAdmin}}Administrador{{else}}Usuário{{end}}</dd>
+        </div>
+        <div class="detail">
+          <dt>Status</dt>
+          <dd>
+            {{if .Active}}
+            <span class="badge badge-ok">Ativo</span>
+            {{else}}
+            <span class="badge badge-off">Inativo</span>
+            {{end}}
+          </dd>
+        </div>
+        <div class="detail">
+          <dt>Cadastrado em</dt>
+          <dd>{{formatDate .CreatedAt}}</dd>
+        </div>
+      </dl>
+    </article>
+    <article class="card">
+      <h2 class="card-title">Sessão</h2>
+      <p class="card-text">
+        Sua sessão tem duração de 24 horas e é renovada apenas com um novo login.
+      </p>
+      <p class="card-text">
+        Para encerrar com segurança em um computador compartilhado, use o botão
+        <strong>Sair</strong> no topo da página.
+      </p>
+    </article>
+  </div>
+</section>
+{{end}}
+{{end}}

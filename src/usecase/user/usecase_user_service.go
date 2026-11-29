@@ -12,6 +12,18 @@ type UseCaseUser struct {
 	repo IRepositoryUser
 }
 
+// dummyPasswordHash é comparado quando o e-mail não existe (ou a conta está
+// inativa), para que o tempo de resposta do login não revele se a conta existe.
+// Gerado uma única vez, com o mesmo custo dos hashes reais.
+var dummyPasswordHash = func() string {
+	hash, err := entity.GeneratePassword("dummy-password-for-timing-only")
+	if err != nil {
+		panic(err)
+	}
+
+	return hash
+}()
+
 func NewService(repository IRepositoryUser) *UseCaseUser {
 	return &UseCaseUser{repo: repository}
 }
@@ -22,6 +34,8 @@ func (u *UseCaseUser) LoginUser(email string, password string) (*entity.EntityUs
 		// E-mail inexistente e senha errada precisam produzir a mesma resposta,
 		// senão dá para enumerar contas pelo status do login.
 		if errors.Is(err, gorm.ErrRecordNotFound) {
+			compareDummyPassword(password)
+
 			return nil, entity.ErrInvalidCredentials
 		}
 
@@ -29,6 +43,8 @@ func (u *UseCaseUser) LoginUser(email string, password string) (*entity.EntityUs
 	}
 
 	if user == nil || !user.Active {
+		compareDummyPassword(password)
+
 		return nil, entity.ErrInvalidCredentials
 	}
 
@@ -44,9 +60,15 @@ func (u *UseCaseUser) LoginUser(email string, password string) (*entity.EntityUs
 	return user, nil
 }
 
+// compareDummyPassword executa um bcrypt com o mesmo custo de uma verificação
+// real. O resultado é descartado de propósito; o objetivo é igualar o tempo.
+func compareDummyPassword(password string) {
+	dummy := entity.EntityUser{Password: dummyPasswordHash}
+	_ = dummy.ValidatePassword(password)
+}
+
 func (u *UseCaseUser) Create(user *entity.EntityUser) error {
-	err := user.GetValidated()
-	if err != nil {
+	if err := user.GetValidated(); err != nil {
 		return err
 	}
 
@@ -141,6 +163,6 @@ func (u *UseCaseUser) GetUser(id int) (user *entity.EntityUser, err error) {
 	return u.repo.GetUser(id)
 }
 
-func JWTTokenGenerator(u entity.EntityUser) (signedToken string, signedRefreshToken string, err error) {
+func JWTTokenGenerator(u entity.EntityUser) (string, error) {
 	return u.JWTTokenGenerator()
 }

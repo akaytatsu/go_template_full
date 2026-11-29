@@ -6,11 +6,9 @@ root = "."
 tmp_dir = "tmp"
 
 [build]
-# Sem `-tags musl`: a imagem de dev é Debian/glibc, e a tag musl seleciona
-# librdkafka_musl_*.a, cujo link contra glibc falha em `strlcpy`/`sigsetjmp`.
-# Sem tags, o confluent-kafka-go usa a librdkafka estática glibc que ele já
-# vendora. (`-tags dynamic` também não serve: a librdkafka-dev do bookworm é
-# anterior à v2.15.0 exigida pelo driver.)
+# Os templates e assets são embutidos via //go:embed, então edições em .html,
+# .css e .svg exigem recompilar o binário — por isso essas extensões entram no
+# watcher (include_ext abaixo).
 cmd = "go build -o ./tmp/main ."
 # Binary file yields from `cmd`.
 bin = "tmp/main"
@@ -23,7 +21,7 @@ poll = true
 full_bin = "./tmp/main"
 
 # Watch these filename extensions.
-include_ext = ["go"]
+include_ext = ["go", "html", "css", "svg"]
 
 # Ignore these filename extensions or directories.
 exclude_dir = [".git", "tmp", "vendor", ".docker", "logs"]

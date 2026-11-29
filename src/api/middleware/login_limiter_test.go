@@ -24,19 +24,27 @@ func postLogin(t *testing.T, r *gin.Engine, remoteAddr string) *httptest.Respons
 	return w
 }
 
-func newLoginRouter(limiter *middleware.LoginRateLimiter) *gin.Engine {
+func newLoginRouter(t *testing.T, limiter *middleware.LoginRateLimiter) *gin.Engine {
+	t.Helper()
+
 	r := gin.New()
-	r.POST("/login", limiter.Middleware(), func(c *gin.Context) {
+	// Mesmo padrão do router real: sem proxies confiáveis, ClientIP() usa o
+	// endereço da conexão.
+	if err := r.SetTrustedProxies(nil); err != nil {
+		t.Fatalf("SetTrustedProxies: %v", err)
+	}
+
+	r.POST("/login", limiter.Middleware(newRenderer(t)), func(c *gin.Context) {
 		c.Status(http.StatusOK)
 	})
 
 	return r
 }
 
-// Regressão: /api/login não tinha throttling, então dava para testar senhas
+// Regressão: o login não tinha throttling, então dava para testar senhas
 // indefinidamente.
 func TestLoginRateLimiter_BlocksAfterLimit(t *testing.T) {
-	r := newLoginRouter(middleware.NewLoginRateLimiter(2, time.Minute))
+	r := newLoginRouter(t, middleware.NewLoginRateLimiter(2, time.Minute))
 
 	assert.Equal(t, http.StatusOK, postLogin(t, r, "192.0.2.10:1234").Code)
 	assert.Equal(t, http.StatusOK, postLogin(t, r, "192.0.2.10:1235").Code)
@@ -44,10 +52,12 @@ func TestLoginRateLimiter_BlocksAfterLimit(t *testing.T) {
 	blocked := postLogin(t, r, "192.0.2.10:1236")
 	assert.Equal(t, http.StatusTooManyRequests, blocked.Code)
 	assert.NotEmpty(t, blocked.Header().Get("Retry-After"))
+	assert.Equal(t, "text/html; charset=utf-8", blocked.Header().Get("Content-Type"))
+	assert.Contains(t, blocked.Body.String(), "Muitas tentativas")
 }
 
 func TestLoginRateLimiter_CountsPerIP(t *testing.T) {
-	r := newLoginRouter(middleware.NewLoginRateLimiter(1, time.Minute))
+	r := newLoginRouter(t, middleware.NewLoginRateLimiter(1, time.Minute))
 
 	assert.Equal(t, http.StatusOK, postLogin(t, r, "192.0.2.20:1234").Code)
 	assert.Equal(t, http.StatusTooManyRequests, postLogin(t, r, "192.0.2.20:1235").Code)
@@ -57,9 +67,31 @@ func TestLoginRateLimiter_CountsPerIP(t *testing.T) {
 }
 
 func TestLoginRateLimiter_WindowExpires(t *testing.T) {
-	r := newLoginRouter(middleware.NewLoginRateLimiter(1, time.Nanosecond))
+	r := newLoginRouter(t, middleware.NewLoginRateLimiter(1, time.Nanosecond))
 
 	assert.Equal(t, http.StatusOK, postLogin(t, r, "192.0.2.30:1234").Code)
 	assert.Equal(t, http.StatusOK, postLogin(t, r, "192.0.2.30:1235").Code,
 		"janela expirada deve liberar novas tentativas")
+}
+
+// X-Forwarded-For não é confiável por padrão: trocar o header não cria um novo
+// orçamento para o mesmo IP de conexão.
+func TestLoginRateLimiter_IgnoresForwardedForByDefault(t *testing.T) {
+	r := newLoginRouter(t, middleware.NewLoginRateLimiter(1, time.Minute))
+
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/login", nil)
+	req.RemoteAddr = "192.0.2.40:1234"
+	req.Header.Set("X-Forwarded-For", "203.0.113.99")
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusOK, w.Code)
+
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/login", nil)
+	req.RemoteAddr = "192.0.2.40:1235"
+	req.Header.Set("X-Forwarded-For", "198.51.100.7")
+
+	w = httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusTooManyRequests, w.Code)
 }

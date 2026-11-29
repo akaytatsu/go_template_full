@@ -10,8 +10,10 @@ services:
       dockerfile: ./Dockerfile-dev
     env_file: ./src/.env
     ports:
-      - 8080:8080
-      - 2345:2345
+      # Portas de desenvolvimento publicadas apenas no loopback: não expõem a
+      # aplicação, o debugger nem as ferramentas ao restante da rede.
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:2345:2345"
     volumes:
       - ./src:/app
       - go-cache:/go/pkg/mod
@@ -26,62 +28,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      kafka:
-        condition: service_healthy
       mail:
-        condition: service_healthy
-
-  # Kafka em modo KRaft (sem ZooKeeper). Os listeners são os mesmos de antes:
-  # PLAINTEXT (inter-broker) em 29092 e PLAINTEXT_HOST em 9092, que é o que
-  # KAFKA_BOOTSTRAP_SERVER=kafka:9092 da aplicação usa.
-  kafka:
-    image: confluentinc/cp-kafka:8.3.1
-    environment:
-      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092,CONTROLLER://0.0.0.0:29093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://kafka:9092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "bash",
-          "-c",
-          "kafka-broker-api-versions --bootstrap-server localhost:9092",
-        ]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
-
-  # provectuslabs/kafka-ui foi arquivado na v0.7.2; kafbat é o fork oficial.
-  webkafka:
-    image: ghcr.io/kafbat/kafka-ui:v1.0.0
-    ports:
-      - 9030:8080
-    environment:
-      - KAFKA_CLUSTERS_0_NAME=local
-      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:29092
-      - KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL=PLAINTEXT
-      - DYNAMIC_CONFIG_ENABLED=true
-    depends_on:
-      kafka:
         condition: service_healthy
 
   db:
     image: postgres:16-trixie
     env_file: ./src/.env
     ports:
-      - 5432:5432
+      - "127.0.0.1:5432:5432"
     volumes:
       - data:/var/lib/postgresql/data
       - ./.docker/postgres:/docker-entrypoint-initdb.d
@@ -92,12 +46,13 @@ services:
       retries: 5
 
   # mailhog/mailhog está sem manutenção desde 2020; Mailpit é o substituto
-  # direto e usa as mesmas portas (1025 SMTP, 8025 UI).
+  # direto e usa as mesmas portas (1025 SMTP, 8025 UI). Reservado para fluxos
+  # futuros de e-mail; o login atual não envia mensagens.
   mail:
     image: axllent/mailpit:v1.31.1
     ports:
-      - 8025:8025
-      - 1025:1025
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1

@@ -1,29 +1,28 @@
-FROM golang:1.27.3-bookworm AS base
+FROM golang:1.27.4-trixie AS base
 
 ENV GO111MODULE="on"
 ENV GOOS="linux"
-ENV CGO_ENABLED=1
+ENV CGO_ENABLED=0
 ENV GOWORK=off
 ENV GOPROXY=https://proxy.golang.org,direct
 
-# System dependencies
-RUN apt-get update && apt-get install -y ca-certificates curl bash gcc wget \
-        libc-dev librdkafka-dev pkg-config
-
-# Usar librdkafka do sistema (glibc) em vez da versão estática musl
-ENV CGO_CFLAGS="-O2 -g"
-ENV CGO_LDFLAGS="-lresolv"
-ENV PKG_CONFIG_PATH="/usr/lib/x86_64-linux-gnu/pkgconfig"
+# System dependencies (o binário é estático, sem CGO).
+# curl/wget alimentam o healthcheck de dev e o download de dependências.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        bash \
+        wget \
+    && rm -rf /var/lib/apt/lists/*
 
 # Instalar todas as ferramentas uma única vez.
-# Mantenha as versões alinhadas com o target `install_deps` do Makefile.
+# Mantenha as versões alinhadas com os targets `init`/`install_deps` do Makefile.
 RUN go install gotest.tools/gotestsum@v1.13.0 && \
         go install go.uber.org/mock/mockgen@v0.6.0 && \
         go install github.com/smartystreets/goconvey@v1.8.1 && \
-        go install github.com/go-delve/delve/cmd/dlv@v1.27.1 && \
+        go install github.com/go-delve/delve/cmd/dlv@v1.27.2 && \
         go install github.com/air-verse/air@v1.67.4 && \
-        go install github.com/swaggo/swag/cmd/swag@v1.16.6 && \
-        go install golang.org/x/vuln/cmd/govulncheck@v1.7.0
+        go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
 
 FROM base AS dev
 WORKDIR /app

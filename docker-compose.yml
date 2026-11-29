@@ -1,7 +1,7 @@
 # Serviço de aplicação com a imagem de produção (distroless).
-# Os serviços de apoio (db, kafka, mail) vivem no docker-compose.override.yml,
-# que o `make up` aplica em cima deste arquivo. Para subir só o app com a
-# imagem de produção, use `make up-prod`.
+# Os serviços de apoio (db, mail) vivem no docker-compose.override.yml, que o
+# `make up` aplica em cima deste arquivo. Para subir só o app com a imagem de
+# produção, use `make up-prod`.
 services:
   app:
     # Tag explícita: sem ela, prod e dev derivariam o mesmo nome de imagem do
