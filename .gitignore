@@ -1,0 +1,54 @@
+
+# Created by https://www.toptal.com/developers/gitignore/api/go
+# Edit at https://www.toptal.com/developers/gitignore?templates=go
+
+.DS_Store
+
+.env
+*.log
+tmp/
+coverage.html
+!settings.local.json
+
+### Go ###
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+
+# Dependency directories (remove the comment below to include it)
+# vendor/
+
+### Go Patch ###
+/vendor/
+/Godeps/
+.bmad-core/
+.crush/
+.claude/
+.gemini/
+web-bundles/
+.crush.json
+crush.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Generated reports
+trivy-report.json
+coverage.out
+*.local.json
+go.work.sum
+
+# End of https://www.toptal.com/developers/gitignore/api/go

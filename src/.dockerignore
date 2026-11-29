@@ -1,0 +1,55 @@
+# Git
+.git
+.gitignore
+
+# Temporary files
+tmp/
+logs/
+
+# Docker
+.docker/
+Dockerfile*
+docker-compose*
+
+# Documentation
+*.md
+README*
+
+# Environment files
+.env*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Claude Code
+.claude/
+
+# Git ignore files
+crush.json
+.crush.json
+.bmad-core/
+.crush/
+.gemini/
+web-bundles/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Go specific
+vendor/
+
+# Generated reports and caches
+coverage.html
+coverage.out
+trivy-report.json
+
+# Workspace files
+go.work
+go.work.sum
+
+# Air config (not needed in build)
+.air.toml
