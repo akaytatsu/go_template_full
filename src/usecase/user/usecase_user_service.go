@@ -64,6 +64,7 @@ func (u *UseCaseUser) LoginUser(email string, password string) (*entity.EntityUs
 // real. O resultado é descartado de propósito; o objetivo é igualar o tempo.
 func compareDummyPassword(password string) {
 	dummy := entity.EntityUser{Password: dummyPasswordHash}
+	//nolint:errcheck // resultado descartado de propósito para igualar o tempo de resposta
 	_ = dummy.ValidatePassword(password)
 }
 

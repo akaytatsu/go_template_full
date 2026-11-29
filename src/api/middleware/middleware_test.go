@@ -133,7 +133,7 @@ func TestLoadUser_ClearsInvalidCookie(t *testing.T) {
 
 	cleared := findCookie(t, w, web.SessionCookieName)
 	require.NotNil(t, cleared)
-	assert.Less(t, cleared.MaxAge, 0)
+	assert.Negative(t, cleared.MaxAge)
 }
 
 func findCookie(t *testing.T, w *httptest.ResponseRecorder, name string) *http.Cookie {

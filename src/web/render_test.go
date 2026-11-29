@@ -192,11 +192,11 @@ func TestStaticFS(t *testing.T) {
 
 	css, err := staticFS.Open("css/app.css")
 	require.NoError(t, err)
-	defer func() { _ = css.Close() }()
+	defer func() { assert.NoError(t, css.Close()) }()
 
 	favicon, err := staticFS.Open("favicon.svg")
 	require.NoError(t, err)
-	defer func() { _ = favicon.Close() }()
+	defer func() { assert.NoError(t, favicon.Close()) }()
 
 	info, err := css.Stat()
 	require.NoError(t, err)

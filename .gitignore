@@ -65,6 +65,9 @@ coverage.out
 *.local.json
 go.work.sum
 
+# Caches do lint no host (make lint/lint-check montam em .cache/)
+/.cache/
+
 # Chaves e certificados privados — nunca versionar
 *.pem
 *.key
