@@ -224,6 +224,7 @@ func Healthcheck() error {
 	if err != nil {
 		return err
 	}
+	//nolint:errcheck // corpo do healthcheck é descartado; erro de Close não é acionável
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {

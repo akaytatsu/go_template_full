@@ -32,6 +32,9 @@ var (
 
 	// ErrInvalidCookieSecure indica um COOKIE_SECURE que não é booleano.
 	ErrInvalidCookieSecure = errors.New("COOKIE_SECURE must be a boolean")
+
+	// ErrInvalidPort indica uma porta que não é numérica.
+	ErrInvalidPort = errors.New("port must be a number")
 )
 
 // jwtSecretMinLength é o tamanho mínimo aceito para o segredo HS256. Abaixo
@@ -76,14 +79,16 @@ func ReadEnvironmentVars() {
 	EnvironmentVariables.POSTGRES_USER = os.Getenv("POSTGRES_USER")
 	EnvironmentVariables.POSTGRES_PASSWORD = os.Getenv("POSTGRES_PASSWORD")
 	EnvironmentVariables.POSTGRES_HOST = os.Getenv("POSTGRES_HOST")
-	EnvironmentVariables.POSTGRES_PORT, _ = strconv.Atoi(os.Getenv("POSTGRES_PORT"))
+	EnvironmentVariables.postgresPortRaw = os.Getenv("POSTGRES_PORT")
+	EnvironmentVariables.POSTGRES_PORT = parsePort(EnvironmentVariables.postgresPortRaw)
 	EnvironmentVariables.POSTGRES_SSLMODE = getEnvOrDefault("POSTGRES_SSLMODE", defaultPostgresSSLMode())
 	EnvironmentVariables.POSTGRES_SSLROOTCERT = os.Getenv("POSTGRES_SSLROOTCERT")
 
 	EnvironmentVariables.EMAIL_HOST = os.Getenv("EMAIL_HOST")
 	EnvironmentVariables.EMAIL_HOST_USER = os.Getenv("EMAIL_HOST_USER")
 	EnvironmentVariables.EMAIL_HOST_PASSWORD = os.Getenv("EMAIL_HOST_PASSWORD")
-	EnvironmentVariables.EMAIL_PORT, _ = strconv.Atoi(os.Getenv("EMAIL_PORT"))
+	EnvironmentVariables.emailPortRaw = os.Getenv("EMAIL_PORT")
+	EnvironmentVariables.EMAIL_PORT = parsePort(EnvironmentVariables.emailPortRaw)
 
 	EnvironmentVariables.EMAIL_FROM = os.Getenv("EMAIL_FROM")
 
@@ -187,6 +192,14 @@ func (e EnvironmentVars) Validate() error {
 		}
 	}
 
+	if err := validatePort(e.postgresPortRaw); err != nil {
+		return fmt.Errorf("%w: POSTGRES_PORT", err)
+	}
+
+	if err := validatePort(e.emailPortRaw); err != nil {
+		return fmt.Errorf("%w: EMAIL_PORT", err)
+	}
+
 	for _, proxy := range e.TrustedProxies {
 		if net.ParseIP(proxy) == nil {
 			if _, _, err := net.ParseCIDR(proxy); err != nil {
@@ -211,6 +224,31 @@ func (e EnvironmentVars) Validate() error {
 		if _, weak := weakAdminPasswords[strings.ToLower(password)]; weak {
 			return ErrWeakDefaultAdminPassword
 		}
+	}
+
+	return nil
+}
+
+// parsePort converte a porta; valor inválido vira 0 e é rejeitado por
+// Validate(), que devolve ErrInvalidPort com o nome da variável.
+func parsePort(raw string) int {
+	port, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0
+	}
+
+	return port
+}
+
+// validatePort rejeita um valor não vazio que não seja numérico. Vazio continua
+// permitido: as portas são opcionais fora dos fluxos que as usam.
+func validatePort(raw string) error {
+	if raw == "" {
+		return nil
+	}
+
+	if _, err := strconv.Atoi(raw); err != nil {
+		return ErrInvalidPort
 	}
 
 	return nil

@@ -34,10 +34,17 @@ make sh             # Shell no container (ex.: make sh app)
 make generate       # Regenera os mocks (go generate ./...)
 make test           # Roda os testes no container
 make coverage       # Cobertura
-make fmt            # gofumpt
-make lint           # fmt + fix + validação
+make fmt            # [container] Formata com gofumpt + goimports
+make lint-fix       # [container] Formata e aplica as correções automáticas
+make lint-check     # [container] Verifica sem alterar arquivos (somente leitura)
+make lint           # [container] Formata + corrige + valida (falha se algo mudar)
 make vulncheck      # govulncheck
 ```
+
+Os targets `[container]` rodam no serviço `app` com a imagem de
+desenvolvimento (`src/Dockerfile-dev`); construa-a antes do primeiro uso com
+`docker compose build app` (ou `make _rebuild`). O lint não depende de
+golangci-lint/gofumpt instalados no host.
 
 ## Rotas
 
@@ -124,8 +131,8 @@ src/
 | mockgen | v0.6.0 | Geração de mocks |
 | goconvey | v1.8.1 | Testes BDD |
 | govulncheck | v1.10.0 | Vulnerabilidades |
-| golangci-lint | v2.15.0 | Lint (precisa de Go >= o do go.mod) |
-| gofumpt | v0.12.0 | Formatação |
+| golangci-lint | v2.15.0 | Lint e formatação, instalado na imagem de dev (`src/Dockerfile-dev`) |
+| gofumpt/goimports | v0.12.0 | Embutidos no golangci-lint; não há binário separado no host |
 | Impeccable | v4.12.0 | Skill de design do Claude Code e detector de anti-padrões de UI |
 | DBHub | 2.1.0 | MCP do Postgres somente leitura (`.mcp.json` + `dbhub.toml`) |
 | Playwright MCP | 0.0.86 | Automação de navegador para validar as telas |
@@ -177,10 +184,28 @@ key). Ele é **versionado no repositório** para que qualquer clone tenha
 
 ## Estilo de código
 
-- Formatter: `gofumpt` + `goimports`. Rode `make lint`.
-- Linters: bodyclose, gocritic, gosec, misspell, noctx, nolintlint,
-  rowserrcheck, sqlclosecheck, staticcheck, tparallel, whitespace
-  (config: `src/.golangci.yml`).
+- **Fonte única de formatação:** os formatadores embutidos no golangci-lint
+  (`gofumpt` + `goimports`), configurados em `src/.golangci.yml` e executados
+  pelos targets do Makefile. `make fmt` formata, `make lint-fix` formata e
+  aplica correções automáticas, `make lint-check` só verifica e `make lint`
+  formata, corrige e termina com uma passada somente leitura — se a correção
+  não for idempotente, o comando falha em vez de esconder o problema.
+- **Não use gofumpt externo** nem `gopls.formatting.gofumpt` (desligado em
+  `.vscode/settings.json`) enquanto o módulo se chamar `app`. O gofumpt externo
+  lê o `go.mod` e detecta o module path, enquanto o gofumpt/goimports do
+  golangci-lint (sem `module-path`/`local-prefixes`) usa outra regra de
+  agrupamento de imports. Os dois discordam e reescrevem os imports em sentidos
+  opostos a cada execução. Pelo mesmo motivo, não defina
+  `formatters.settings.gofumpt.module-path` nem
+  `formatters.settings.goimports.local-prefixes` no `.golangci.yml`.
+- **Agentes:** verifique com `make lint-check`; use `make lint` apenas quando a
+  intenção for corrigir arquivos.
+- Linters (`src/.golangci.yml`): bodyclose, errorlint, gocritic,
+  goprintffuncname, gosec, misspell, nilerr, noctx, nolintlint, rowserrcheck,
+  sqlclosecheck, testifylint, thelper, tparallel, unconvert, wastedassign,
+  whitespace, mais o conjunto padrão (errcheck, govet, ineffassign,
+  staticcheck, unused). `//nolint` só para falso positivo verificado, sempre
+  com o linter nomeado e o motivo.
 - Comentários e mensagens de UI em português.
 
 ## Variáveis de ambiente

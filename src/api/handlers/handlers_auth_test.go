@@ -276,7 +276,7 @@ func TestLoginSubmit_SuccessSetsSessionCookie(t *testing.T) {
 	// Rotação de CSRF: o cookie antigo é expirado no login.
 	csrf := findCookie(t, w, web.CSRFCookieName)
 	require.NotNil(t, csrf)
-	assert.Less(t, csrf.MaxAge, 0)
+	assert.Negative(t, csrf.MaxAge)
 }
 
 func TestLoginSubmit_IgnoresMaliciousNext(t *testing.T) {
@@ -361,15 +361,15 @@ func TestLogout_ClearsCookiesAndSetsFlash(t *testing.T) {
 
 	session := findCookie(t, w, web.SessionCookieName)
 	require.NotNil(t, session)
-	assert.Less(t, session.MaxAge, 0)
+	assert.Negative(t, session.MaxAge)
 
 	csrf := findCookie(t, w, web.CSRFCookieName)
 	require.NotNil(t, csrf)
-	assert.Less(t, csrf.MaxAge, 0)
+	assert.Negative(t, csrf.MaxAge)
 
 	flash := findCookie(t, w, web.FlashCookieName)
 	require.NotNil(t, flash)
-	assert.Greater(t, flash.MaxAge, 0)
+	assert.Positive(t, flash.MaxAge)
 
 	// O próximo GET mostra a mensagem e consome o cookie.
 	w = get(t, r, "/login", flash)

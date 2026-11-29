@@ -13,7 +13,7 @@ type IError struct {
 	Value string
 }
 
-var validate *validator.Validate = validator.New()
+var validate = validator.New()
 
 // ValidateRawPassword valida uma senha em texto puro contra as mesmas regras
 // declaradas na tag `validate` de EntityUser.Password.

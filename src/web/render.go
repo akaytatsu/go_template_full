@@ -81,7 +81,7 @@ var templateFuncs = template.FuncMap{
 		return time.Now().Year()
 	},
 	"initials":   Initials,
-	"isZeroTime": func(t time.Time) bool { return t.IsZero() },
+	"isZeroTime": time.Time.IsZero,
 }
 
 // NewRenderer parseia layouts, partials e cada página. Chamado uma vez no boot.

@@ -55,16 +55,16 @@ func TestGetStructError_NonStringField(t *testing.T) {
 }
 
 func TestValidateRawPassword(t *testing.T) {
-	assert.NoError(t, entity.ValidateRawPassword("senha-ok"))
-	assert.Error(t, entity.ValidateRawPassword(""))
-	assert.Error(t, entity.ValidateRawPassword("abc"))
-	assert.Error(t, entity.ValidateRawPassword("1234567"), "7 caracteres ainda é curto")
-	assert.Error(t, entity.ValidateRawPassword(string(make([]byte, 121))))
+	require.NoError(t, entity.ValidateRawPassword("senha-ok"))
+	require.Error(t, entity.ValidateRawPassword(""))
+	require.Error(t, entity.ValidateRawPassword("abc"))
+	require.Error(t, entity.ValidateRawPassword("1234567"), "7 caracteres ainda é curto")
+	require.Error(t, entity.ValidateRawPassword(string(make([]byte, 121))))
 
 	// O bcrypt trunca acima de 72 bytes; rejeitamos em vez de aceitar o corte.
-	assert.NoError(t, entity.ValidateRawPassword(strings.Repeat("a", 72)))
-	assert.Error(t, entity.ValidateRawPassword(strings.Repeat("a", 73)))
-	assert.Error(t, entity.ValidateRawPassword(strings.Repeat("ç", 37)),
+	require.NoError(t, entity.ValidateRawPassword(strings.Repeat("a", 72)))
+	require.Error(t, entity.ValidateRawPassword(strings.Repeat("a", 73)))
+	require.Error(t, entity.ValidateRawPassword(strings.Repeat("ç", 37)),
 		"37 caracteres multibyte passam de 72 bytes")
 }
 

@@ -157,13 +157,20 @@ linha de comando.
 make test          # testes (no container)
 make coverage      # cobertura
 make generate      # regenera mocks
-make lint          # gofumpt + golangci-lint
+make fmt           # formata (gofumpt + goimports, no container)
+make lint-check    # verifica sem alterar arquivos (no container)
+make lint          # formata, corrige e valida (no container)
 make vulncheck     # govulncheck
 make impeccable-install   # instala/atualiza o skill de design
 make impeccable-detect    # detector de anti-padrões de UI
 make up-prod       # app com a imagem de produção
 make down          # remove os containers
 ```
+
+Os comandos de lint/format rodam no container de desenvolvimento e usam os
+formatadores embutidos no golangci-lint. `make lint-check` é somente leitura;
+`make lint` formata e corrige. Ambos exigem a imagem de dev construída
+(`docker compose build app` ou `make _rebuild`).
 
 No host, sem Docker:
 

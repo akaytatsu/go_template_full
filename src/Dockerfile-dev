@@ -16,13 +16,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Instalar todas as ferramentas uma única vez.
-# Mantenha as versões alinhadas com os targets `init`/`install_deps` do Makefile.
+# O lint/format vive nesta imagem: o golangci-lint traz gofumpt e goimports
+# embutidos, então não há binário separado para instalar. Mantenha as versões
+# alinhadas com o target `install_deps` do Makefile.
 RUN go install gotest.tools/gotestsum@v1.13.0 && \
         go install go.uber.org/mock/mockgen@v0.6.0 && \
         go install github.com/smartystreets/goconvey@v1.8.1 && \
         go install github.com/go-delve/delve/cmd/dlv@v1.27.2 && \
         go install github.com/air-verse/air@v1.67.4 && \
-        go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+        go install golang.org/x/vuln/cmd/govulncheck@v1.10.0 && \
+        go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 
 FROM base AS dev
 WORKDIR /app

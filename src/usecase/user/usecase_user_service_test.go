@@ -21,7 +21,8 @@ func TestUsecaseUser_LoginUser(t *testing.T) {
 
 	defer ctrl.Finish()
 
-	password, _ := entity.GeneratePassword("password33")
+	password, err := entity.GeneratePassword("password33")
+	require.NoError(t, err)
 
 	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)
 	mockUserRepo.EXPECT().GetByMail(gomock.Any()).Return(&entity.EntityUser{
@@ -30,9 +31,9 @@ func TestUsecaseUser_LoginUser(t *testing.T) {
 		Active:   true,
 	}, nil)
 
-	_, err := usecase_user.NewService(mockUserRepo).LoginUser("mailer@mailer.com", "password33")
+	_, err = usecase_user.NewService(mockUserRepo).LoginUser("mailer@mailer.com", "password33")
 
-	assert.Nil(t, err)
+	assert.NoError(t, err)
 }
 
 // Regressão: a flag Active existia mas nunca era checada, então uma conta
@@ -53,7 +54,7 @@ func TestUsecaseUser_LoginUserRejectsInactive(t *testing.T) {
 
 	user, err := usecase_user.NewService(mockUserRepo).LoginUser("mailer@mailer.com", "password33")
 
-	assert.ErrorIs(t, err, entity.ErrInvalidCredentials)
+	require.ErrorIs(t, err, entity.ErrInvalidCredentials)
 	assert.Nil(t, user)
 }
 
@@ -68,7 +69,7 @@ func TestUsecaseUser_LoginUserUnknownEmailIsInvalidCredentials(t *testing.T) {
 
 	user, err := usecase_user.NewService(mockUserRepo).LoginUser("nao@existe.com", "errada")
 
-	assert.ErrorIs(t, err, entity.ErrInvalidCredentials)
+	require.ErrorIs(t, err, entity.ErrInvalidCredentials)
 	assert.Nil(t, user)
 }
 
@@ -88,7 +89,7 @@ func TestUsecaseUser_LoginUserWrongPasswordIsInvalidCredentials(t *testing.T) {
 
 	user, err := usecase_user.NewService(mockUserRepo).LoginUser("mailer@mailer.com", "errada")
 
-	assert.ErrorIs(t, err, entity.ErrInvalidCredentials)
+	require.ErrorIs(t, err, entity.ErrInvalidCredentials)
 	assert.Nil(t, user)
 }
 
@@ -174,7 +175,7 @@ func TestUsecaseUser_UpdatePasswordAuthenticatesWithNewPassword(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, persisted)
 
-	assert.NoError(t, persisted.ValidatePassword("senhaNova123"),
+	require.NoError(t, persisted.ValidatePassword("senhaNova123"),
 		"a senha nova tem de autenticar — bcrypt aplicado uma única vez")
 	assert.Error(t, persisted.ValidatePassword("senhaAntiga1"))
 }
@@ -321,7 +322,7 @@ func TestUsecaseUser_GetUserByTokenRejectsInactive(t *testing.T) {
 
 	user, err := usecase_user.NewService(mockUserRepo).GetUserByToken(token)
 
-	assert.ErrorIs(t, err, entity.ErrInactiveUser)
+	require.ErrorIs(t, err, entity.ErrInactiveUser)
 	assert.Nil(t, user)
 }
 
@@ -355,7 +356,7 @@ func TestUsecaseUser_GetUserByTokenPropagatesRepoError(t *testing.T) {
 
 	user, err := usecase_user.NewService(mockUserRepo).GetUserByToken("token-invalido")
 
-	assert.Error(t, err)
+	require.Error(t, err)
 	assert.Nil(t, user)
 }
 
@@ -384,6 +385,6 @@ func TestUsecaseUser_LoginUserPropagatesRepoError(t *testing.T) {
 
 	user, err := usecase_user.NewService(mockUserRepo).LoginUser("nao@existe.com", "qualquer")
 
-	assert.Error(t, err)
+	require.Error(t, err)
 	assert.Nil(t, user)
 }

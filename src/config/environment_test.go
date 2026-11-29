@@ -20,7 +20,7 @@ func cleanEnv(t *testing.T) {
 		"ENV", "IS_RELEASE", "APP_NAME", "GIN_MODE", "LOG_LEVEL",
 		"GORM_LOG_LEVEL", "JWT_SECRET_KEY", "COOKIE_SECURE",
 		"TRUSTED_PROXIES", "DEFAULT_ADMIN_MAIL", "DEFAULT_ADMIN_PASSWORD",
-		"DEFAULT_ADMIN_NAME", "POSTGRES_SSLMODE",
+		"DEFAULT_ADMIN_NAME", "POSTGRES_SSLMODE", "POSTGRES_PORT", "EMAIL_PORT",
 	} {
 		t.Setenv(key, "")
 	}
@@ -221,4 +221,38 @@ func TestReadEnvironmentVars_Defaults(t *testing.T) {
 
 	assert.Equal(t, "Go Template", config.EnvironmentVariables.AppName)
 	assert.Equal(t, "Administrator", config.EnvironmentVariables.DefaultAdminName)
+}
+
+// Regressão: a porta era convertida com o erro descartado, então um valor
+// inválido virava 0 sem aviso.
+func TestValidate_RejectsInvalidPort(t *testing.T) {
+	cases := map[string]string{
+		"postgres": "POSTGRES_PORT",
+		"email":    "EMAIL_PORT",
+	}
+
+	for name, key := range cases {
+		t.Run(name, func(t *testing.T) {
+			readWith(t, map[string]string{
+				"JWT_SECRET_KEY": testSecret,
+				key:              "not-a-port",
+			})
+
+			err := config.EnvironmentVariables.Validate()
+			require.ErrorIs(t, err, config.ErrInvalidPort)
+			assert.Contains(t, err.Error(), key)
+		})
+	}
+}
+
+func TestValidate_AcceptsValidPorts(t *testing.T) {
+	readWith(t, map[string]string{
+		"JWT_SECRET_KEY": testSecret,
+		"POSTGRES_PORT":  "5432",
+		"EMAIL_PORT":     "1025",
+	})
+
+	require.NoError(t, config.EnvironmentVariables.Validate())
+	assert.Equal(t, 5432, config.EnvironmentVariables.POSTGRES_PORT)
+	assert.Equal(t, 1025, config.EnvironmentVariables.EMAIL_PORT)
 }

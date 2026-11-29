@@ -51,10 +51,8 @@ _ensure_env:
 init: _ensure_env ## Prepara o projeto (cria src/.env e instala o gopls)
 	go install golang.org/x/tools/gopls@v0.24.0
 
-install_deps: ## Instala as ferramentas de lint/format/hot-reload no host
+install_deps: ## Instala as ferramentas de hot-reload no host (o lint roda no container)
 	@echo "Installing dependencies..."
-	go install mvdan.cc/gofumpt@v0.12.0
-	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 	go install github.com/air-verse/air@v1.67.4
 
 # ============================================================================
@@ -144,16 +142,35 @@ coverage: ## [container] Gera o relatório de cobertura
 # ============================================================================
 # Qualidade de código
 # ============================================================================
-fmt: ## Formata o código com gofumpt
-	gofumpt -w ./src
+# Lint roda no container de dev, como usuário do host, com caches persistentes.
+LINT_CACHE := $(BASE_PATH)/.cache
+LINT_USER  := $(shell id -u):$(shell id -g)
+LINT       := $(COMPOSE) run --rm --no-deps --entrypoint golangci-lint \
+	--user "$(LINT_USER)" \
+	-e HOME=/tmp/home \
+	-e GOCACHE=/tmp/go-build \
+	-e GOLANGCI_LINT_CACHE=/tmp/golangci \
+	-e GOTOOLCHAIN=local \
+	-v "$(LINT_CACHE)/home:/tmp/home" \
+	-v "$(LINT_CACHE)/go-build:/tmp/go-build" \
+	-v "$(LINT_CACHE)/golangci:/tmp/golangci" \
+	app
 
-lint-validate: ## Roda o golangci-lint em modo validação
-	cd src/ && golangci-lint run --path-mode=abs --config=".golangci.yml" --timeout=5m
+_lint_cache: _ensure_env
+	@mkdir -p "$(LINT_CACHE)/home" "$(LINT_CACHE)/go-build" "$(LINT_CACHE)/golangci"
 
-lint-fix: ## Roda o golangci-lint aplicando as correções automáticas
-	cd src/ && golangci-lint run --path-mode=abs --config=".golangci.yml" --timeout=5m --fix
+fmt: _lint_cache ## [container] Formata com os formatadores do projeto
+	$(LINT) fmt --config=.golangci.yml
 
-lint: fmt lint-fix lint-validate ## Formata, corrige e valida
+lint-fix: _lint_cache ## [container] Formata e aplica as correções automáticas
+	$(LINT) fmt --config=.golangci.yml
+	$(LINT) run --fix --config=.golangci.yml
+
+lint-check: _lint_cache ## [container] Verifica sem alterar arquivos
+	$(LINT) run --config=.golangci.yml
+
+lint: lint-fix ## [container] Formata, corrige e valida
+	$(LINT) run --config=.golangci.yml
 	@echo "Linting completed successfully."
 
 # ============================================================================
@@ -219,8 +236,8 @@ clean-trivy-cache: ## Limpa o cache do Trivy
 
 .PHONY: help init install_deps _ensure_env up up-prod stop down restart status \
 	_rebuild sh run log logf logs logger dep_install auto_install mod_tidy \
-	update-deps generate test test-watch test-watch-web coverage fmt \
-	lint-validate lint-fix lint impeccable-install impeccable-detect \
+	update-deps generate test test-watch test-watch-web coverage _lint_cache \
+	fmt lint-fix lint-check lint impeccable-install impeccable-detect \
 	impeccable-detect-url chown_project vulncheck security-scan \
 	security-scan-blocking security-scan-json security-scan-table \
 	security-scan-image clean-trivy-cache

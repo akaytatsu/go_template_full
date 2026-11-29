@@ -188,7 +188,7 @@ func TestEntityUser_ValidateTokenNeverReturnsNilNil(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			claims, err := user.ValidateToken(token)
 
-			assert.Error(t, err)
+			require.Error(t, err)
 			assert.Nil(t, claims)
 		})
 	}
@@ -206,7 +206,7 @@ func TestEntityUser_ValidateTokenRejectsUnexpectedAlg(t *testing.T) {
 
 	claims, err := user.ValidateToken(signed)
 
-	assert.Error(t, err)
+	require.Error(t, err)
 	assert.Nil(t, claims)
 }
 
@@ -222,7 +222,7 @@ func TestEntityUser_ValidateTokenRequiresExpiration(t *testing.T) {
 
 	parsed, err := user.ValidateToken(token)
 
-	assert.Error(t, err, "token sem exp não pode ser aceito")
+	require.Error(t, err, "token sem exp não pode ser aceito")
 	assert.Nil(t, parsed)
 }
 
@@ -236,7 +236,7 @@ func TestEntityUser_ValidateTokenRejectsWrongIssuer(t *testing.T) {
 
 	parsed, err := user.ValidateToken(signClaims(t, claims, testJWTSecret))
 
-	assert.Error(t, err)
+	require.Error(t, err)
 	assert.Nil(t, parsed)
 }
 
@@ -255,7 +255,7 @@ func TestEntityUser_ValidateTokenRejectsWrongType(t *testing.T) {
 
 			parsed, err := user.ValidateToken(signClaims(t, claims, testJWTSecret))
 
-			assert.Error(t, err)
+			require.Error(t, err)
 			assert.Nil(t, parsed)
 		})
 	}

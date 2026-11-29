@@ -54,4 +54,10 @@ type EnvironmentVars struct {
 	// trustedProxiesRaw guarda o valor bruto para a Validate() reportar
 	// entradas inválidas.
 	trustedProxiesRaw string
+
+	// postgresPortRaw e emailPortRaw guardam os valores brutos para a
+	// Validate() reportar portas não numéricas em vez de convertê-las em 0
+	// silenciosamente.
+	postgresPortRaw string
+	emailPortRaw    string
 }
