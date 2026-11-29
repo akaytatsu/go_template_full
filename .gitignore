@@ -45,6 +45,8 @@ coverage.html
 !.claude/agents/impeccable-*.md
 # Binário do engine do Impeccable, baixado por plataforma em runtime.
 .claude/skills/impeccable/scripts/bin/
+# Playwright MCP — snapshots e screenshots de sessões locais (saída de runtime).
+.playwright-mcp/
 .gemini/
 web-bundles/
 .crush.json

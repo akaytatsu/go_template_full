@@ -95,6 +95,45 @@ No Claude Code, use `/impeccable` (menu), `/impeccable audit`, `polish`,
 com `make impeccable-detect-url IMPECCABLE_URL=http://localhost:8080/login`
 (exige `make up`); ele retorna código 2 quando há achados.
 
+## MCP (Claude Code)
+
+O projeto versiona a configuração de MCP project-scoped do Claude Code na raiz:
+`.mcp.json` declara os servidores e `dbhub.toml` configura a conexão do Postgres.
+Qualquer clone ganha os mesmos servidores, sem configuração local.
+
+| Servidor | Pacote | Para quê |
+|---|---|---|
+| `postgres` | `@bytebase/dbhub@2.1.0` (DBHub) | Explorar schema e rodar consultas **somente leitura** no banco de dev. |
+| `playwright` | `@playwright/mcp@0.0.86` | Navegar e validar a aplicação em `http://localhost:8080` (login, dashboard, formulários). |
+
+**Pré-requisitos:** `make init` (cria `src/.env`) e `make up` (publica o banco em
+`127.0.0.1:5432`). Node.js **>= 22.5** para o `npx` — o `mise.toml` já fixa
+Node 22. Os dois servidores rodam via `npx`; nada é adicionado às dependências
+do projeto.
+
+**Primeiro uso:** por serem project-scoped, os servidores exigem aprovação.
+Rode `/mcp` no Claude Code e aprove `postgres` e `playwright`; para reaprovar
+depois, use `claude mcp reset-project-choices`.
+
+**Somente leitura:** o DBHub expõe `execute_sql` com `readonly = true`,
+`max_rows = 1000` e `query_timeout = 15`, além de `search_objects`,
+`explain_sql` e `health_check`. Esse é um **guardrail**, não um limite de
+permissão: a conexão usa o usuário `postgres` do `src/.env.sample`, que continua
+sendo superusuário da aplicação. Para apontar o MCP a outro ambiente, crie um
+papel dedicado com `pg_read_all_data` e troque o DSN em `dbhub.toml`. As
+credenciais ali são de desenvolvimento; não reutilize em produção.
+
+**Playwright:** o navegador é baixado no primeiro uso. Se falhar no seu
+ambiente, rode
+`npx -y @playwright/mcp@0.0.86 install-browser chrome`. O servidor sobe headless
+e isolado (sem perfil persistente).
+
+**Atualizar as versões:** consulte `npm view <pacote> version`, altere a versão
+fixada em `.mcp.json` e revalide (o projeto evita `@latest`). Confira o schema
+vigente do DBHub em <https://dbhub.ai/config/toml> antes de mudar `dbhub.toml`:
+`readonly` e `max_rows` são configuração de ferramenta no TOML, não flags de
+linha de comando.
+
 ## Variáveis de ambiente
 
 | Variável | Descrição |

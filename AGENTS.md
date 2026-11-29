@@ -127,6 +127,14 @@ src/
 | golangci-lint | v2.15.0 | Lint (precisa de Go >= o do go.mod) |
 | gofumpt | v0.12.0 | Formatação |
 | Impeccable | v4.12.0 | Skill de design do Claude Code e detector de anti-padrões de UI |
+| DBHub | 2.1.0 | MCP do Postgres somente leitura (`.mcp.json` + `dbhub.toml`) |
+| Playwright MCP | 0.0.86 | Automação de navegador para validar as telas |
+
+`.mcp.json` e `dbhub.toml` são versionados de propósito: os servidores MCP são
+project-scoped e vêm com o clone. O read-only do DBHub é um **guardrail** de
+ferramenta (statement, `max_rows`, `query_timeout`), não uma permissão de banco:
+o DSN usa o `postgres` do `src/.env.sample`, que é superusuário de
+desenvolvimento. Para produção, use um papel dedicado com `pg_read_all_data`.
 
 ## Design de interface (Impeccable)
 
