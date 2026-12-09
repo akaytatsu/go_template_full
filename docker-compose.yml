@@ -11,6 +11,9 @@ services:
     build:
       context: ./src
       dockerfile: ./Dockerfile
+      args:
+        BUILD_VERSION: ${BUILD_VERSION:-}
+        BUILD_TIME: ${BUILD_TIME:-}
     env_file: ./src/.env
     environment:
       - ENV=prod

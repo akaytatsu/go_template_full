@@ -37,9 +37,12 @@ produto, sem reimplementar infraestrutura de sessão, segurança e layout básic
 
 O template assume a simplicidade radical de um front-end renderizado no servidor
 com `html/template` e CSS próprio embutido: sem API JSON, sem framework de
-front-end, sem CDN e sem JavaScript. Segurança (JWT em cookie `HttpOnly`, CSRF
-double-submit, rate limit, headers restritivos) e acessibilidade fazem parte do
-esqueleto, não são um extra opcional.
+front-end, sem CDN. A única exceção é um arquivo JavaScript (`webauthn.js`,
+same-origin e sem inline) para as cerimônias `navigator.credentials` do
+WebAuthn, que não têm equivalente em formulário HTML. Segurança (JWT em cookie
+`HttpOnly`, CSRF double-submit, MFA obrigatório, rate limit, headers
+restritivos) e acessibilidade fazem parte do esqueleto, não são um extra
+opcional.
 
 ## Operating Context
 
@@ -57,10 +60,18 @@ O front-end é editado à mão em `src/web/static/css/app.css` e nos templates
 **Já vem pronto:**
 
 - Login funcional com `DEFAULT_ADMIN_*` e seed idempotente.
-- Dashboard autenticado com dados do perfil e da sessão.
+- Convite de ativação por e-mail (24 h) e redefinição de senha por link (1 h),
+  com tokens de uso único e troca obrigatória no primeiro login com senha
+  temporária. Mailpit recebe as mensagens no desenvolvimento.
+- MFA obrigatório: TOTP (QR no servidor) e WebAuthn (Touch ID/chave), com login
+  sem senha pelo botão “Login with WebAuth”; qualquer fator confirmado conclui o
+  segundo passo.
+- Reset de MFA apenas por administrador, sem códigos de recuperação.
+- Dashboard autenticado com dados do perfil, da sessão e do status de MFA.
 - Sessão JWT HS256 de 24 h em cookie `HttpOnly`, `SameSite=Lax` e `Secure` em
-  produção.
-- CSRF double-submit em todos os POSTs HTML, com rotação no login/logout.
+  produção; token pendente `typ=mfa` de 5 min separado.
+- CSRF double-submit em todos os POSTs HTML, com rotação no login/logout e
+  suporte a header nos endpoints WebAuthn.
 - PostgreSQL + GORM com migrations e repositório.
 - Headers de segurança (CSP estrita, `nosniff`, `X-Frame-Options`, HSTS em
   produção) e rate limit no login.
@@ -69,8 +80,11 @@ O front-end é editado à mão em `src/web/static/css/app.css` e nos templates
 
 **Restrições técnicas:**
 
-- Todas as respostas são HTML; não há API JSON.
-- Sem JavaScript e sem dependências de front-end/CDN.
+- Todas as respostas são HTML; a exceção são os endpoints JSON de WebAuthn
+  (`/webauthn/*`, `/mfa/webauthn/*`), exigidos pela API do navegador.
+- Sem dependências de front-end/CDN. Há dois scripts same-origin e sem inline:
+  `webauthn.js` (cerimônias WebAuthn) e `local-time.js` (hora do build no fuso
+  do navegador).
 - O TLS é terminado no proxy reverso; o binário serve HTTP.
 - O front-end precisa continuar compatível com a CSP estrita.
 
@@ -78,7 +92,7 @@ O front-end é editado à mão em `src/web/static/css/app.css` e nos templates
 
 - Domínio, nome do produto, identidade visual e conteúdo real.
 - Papéis e permissões além de administrador/usuário.
-- Fluxos de e-mail (Mailpit está reservado), recuperação de senha, cadastro.
+- Conteúdo e identidade dos e-mails transacionais (o layout base já existe).
 - Estratégia de deploy, observabilidade e limite de taxa compartilhado entre
   réplicas.
 

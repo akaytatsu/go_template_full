@@ -1,0 +1,46 @@
+{{define "content"}}
+{{with .MFA}}
+<section class="auth">
+  <div class="card auth-card">
+    <h1 class="auth-title">Verificação em duas etapas</h1>
+    <p class="auth-subtitle">
+      {{if .Pending}}Confirme a identidade de <strong>{{.UserEmail}}</strong>.{{else}}Confirme a identidade da sua conta.{{end}}
+    </p>
+
+    {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+
+    {{if .TOTPConfirmed}}
+    <form method="post" action="/mfa/verify/totp" class="form">
+      <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+      <input type="hidden" name="next" value="{{.Next}}">
+      <div class="field">
+        <label for="code">Código do aplicativo autenticador</label>
+        <input id="code" name="code" type="text" inputmode="numeric"
+               autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"
+               minlength="6" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Verificar</button>
+    </form>
+    {{end}}
+
+    {{if gt .WebAuthnCount 0}}
+    {{if .TOTPConfirmed}}
+    <div class="auth-divider" role="separator" aria-hidden="true">
+      <span>ou</span>
+    </div>
+    {{end}}
+    <div data-webauthn-error-scope>
+      <button type="button" class="btn btn-ghost btn-block"
+              data-webauthn-flow="verify"
+              data-begin-url="/mfa/webauthn/verify/begin"
+              data-finish-url="/mfa/webauthn/verify/finish"
+              data-next="{{.Next}}">
+        Usar WebAuthn / digital
+      </button>
+      <div class="alert alert-error" role="alert" data-webauthn-error hidden></div>
+    </div>
+    {{end}}
+  </div>
+</section>
+{{end}}
+{{end}}

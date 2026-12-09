@@ -1,0 +1,47 @@
+{{define "email_base"}}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>{{.Preheader}}</title>
+<style>
+  @media (max-width: 600px) {
+    .email-shell { padding: 20px 12px !important; }
+    .email-head { padding: 24px 24px 0 24px !important; }
+    .email-card { padding: 20px 24px 8px 24px !important; }
+    .email-title { font-size: 26px !important; }
+    .email-cta { width: 100% !important; }
+    .email-cta a { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+  }
+</style>
+</head>
+<body bgcolor="#111319" style="margin:0;padding:0;background:#111319;color:#c2c6d6;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;color:#111319;font-size:1px;line-height:1px;">{{.Preheader}}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#111319" style="background:#111319;border-collapse:collapse;">
+  <tr>
+    <td align="center" class="email-shell" style="padding:32px 16px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#191b22" style="width:100%;max-width:600px;background:#191b22;border:1px solid #282a30;border-radius:6px;border-collapse:separate;">
+        <tr>
+          <td class="email-head" style="padding:32px 32px 0 32px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td bgcolor="#adc6ff" style="width:4px;height:22px;background:#adc6ff;border-radius:2px;font-size:0;line-height:0;">&nbsp;</td>
+                <td style="padding-left:12px;font-family:'Inter',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;letter-spacing:-0.01em;color:#e2e2e5;">{{.AppName}}</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td class="email-card" style="padding:24px 32px 8px 32px;">
+            {{template "email_content" .}}
+          </td>
+        </tr>
+      </table>
+      <p style="margin:20px 0 0;font-family:'Inter',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#a3a8b8;text-align:center;">{{.AppName}} &middot; {{.Year}}</p>
+    </td>
+  </tr>
+</table>
+</body>
+</html>{{end}}

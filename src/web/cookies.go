@@ -16,8 +16,16 @@ const (
 	// FlashCookieName carrega uma mensagem de uso único entre redirecionamentos.
 	FlashCookieName = "flash"
 
+	// MFAPendingCookieName carrega o JWT pendente (typ=mfa) de 5 minutos.
+	MFAPendingCookieName = "mfa"
+	// WebAuthnSessionCookieName carrega o estado assinado da cerimônia WebAuthn.
+	WebAuthnSessionCookieName = "wa_session"
+
 	// SessionMaxAge acompanha a duração de 24 h do JWT.
 	SessionMaxAge = 24 * 60 * 60
+
+	// mfaPendingMaxAge acompanha a validated de 5 minutos do token pendente.
+	mfaPendingMaxAge = 5 * 60
 
 	// csrfMaxAge é o tempo de vida do token CSRF. A rotação no login/logout
 	// renova o valor antes disso.
@@ -57,6 +65,26 @@ func SetSessionCookie(w http.ResponseWriter, token string) {
 // bater com os do SetCookie original, senão o navegador mantém o antigo.
 func ClearSessionCookie(w http.ResponseWriter) {
 	http.SetCookie(w, newCookie(SessionCookieName, "", -1, time.Unix(1, 0)))
+}
+
+// SetMFAPendingCookie grava o token pendente de segundo fator.
+func SetMFAPendingCookie(w http.ResponseWriter, token string) {
+	http.SetCookie(w, newCookie(MFAPendingCookieName, token, mfaPendingMaxAge, time.Now().Add(mfaPendingMaxAge*time.Second)))
+}
+
+// ClearMFAPendingCookie invalida o token pendente.
+func ClearMFAPendingCookie(w http.ResponseWriter) {
+	http.SetCookie(w, newCookie(MFAPendingCookieName, "", -1, time.Unix(1, 0)))
+}
+
+// SetWebAuthnSessionCookie grava o estado assinado da cerimônia WebAuthn.
+func SetWebAuthnSessionCookie(w http.ResponseWriter, value string) {
+	http.SetCookie(w, newCookie(WebAuthnSessionCookieName, value, mfaPendingMaxAge, time.Now().Add(mfaPendingMaxAge*time.Second)))
+}
+
+// ClearWebAuthnSessionCookie invalida o estado da cerimônia.
+func ClearWebAuthnSessionCookie(w http.ResponseWriter) {
+	http.SetCookie(w, newCookie(WebAuthnSessionCookieName, "", -1, time.Unix(1, 0)))
 }
 
 // NewCSRFCookieValue gera 32 bytes aleatórios em base64url.

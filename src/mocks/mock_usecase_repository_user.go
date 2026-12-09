@@ -113,6 +113,21 @@ func (mr *MockIRepositoryUserMockRecorder) GetUser(id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUser", reflect.TypeOf((*MockIRepositoryUser)(nil).GetUser), id)
 }
 
+// GetUserStats mocks base method.
+func (m *MockIRepositoryUser) GetUserStats() (entity.EntityUserStats, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserStats")
+	ret0, _ := ret[0].(entity.EntityUserStats)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserStats indicates an expected call of GetUserStats.
+func (mr *MockIRepositoryUserMockRecorder) GetUserStats() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserStats", reflect.TypeOf((*MockIRepositoryUser)(nil).GetUserStats))
+}
+
 // GetUsers mocks base method.
 func (m *MockIRepositoryUser) GetUsers(filters entity.EntityUserFilters) ([]entity.EntityUser, int64, error) {
 	m.ctrl.T.Helper()

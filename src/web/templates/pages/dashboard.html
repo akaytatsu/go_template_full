@@ -1,53 +1,189 @@
 {{define "content"}}
 {{with .User}}
+{{$mfa := $.MFA}}
+{{$factors := 0}}
+{{if $mfa}}{{$factors = $mfa.ActiveFactorCount}}{{end}}
 <section class="dashboard">
-  <div class="welcome">
-    <h1>Olá, {{.Name}}</h1>
-    <p>Bem-vindo de volta ao painel.</p>
-  </div>
-  <div class="grid">
-    <article class="card">
-      <h2 class="card-title">Perfil</h2>
-      <dl class="details">
-        <div class="detail">
-          <dt>Nome</dt>
-          <dd>{{.Name}}</dd>
+  <header class="console-hero">
+    <div class="console-hero-top">
+      <div class="console-intro">
+        <h1 class="console-title"><span class="console-title-hello">Olá,</span> {{.Name}}.</h1>
+        <p class="console-lede">
+          {{if eq $factors 2}}Sua conta está protegida por dois fatores. Nenhuma pendência de segurança.
+          {{else if eq $factors 1}}Sua conta tem um fator ativo. Adicione o segundo para não depender de um único dispositivo.
+          {{else}}Sua conta ainda depende só da senha. Ative um segundo fator para proteger o acesso.{{end}}
+        </p>
+
+        <div class="console-identity">
+          <span class="avatar" aria-hidden="true">{{initials .Name}}</span>
+          <span class="console-mail">{{.Email}}</span>
+          <span class="console-identity-sep" aria-hidden="true"></span>
+          {{if .IsAdmin}}
+          <span class="badge badge-primary">Administrador</span>
+          {{else}}
+          <span class="badge badge-default">Usuário</span>
+          {{end}}
+          {{if .Active}}
+          <span class="badge badge-success">Ativo</span>
+          {{else}}
+          <span class="badge badge-destructive">Inativo</span>
+          {{end}}
+          <span class="console-since">Membro desde <time datetime="{{.CreatedAt.Format "2006-01-02"}}">{{formatDate .CreatedAt}}</time></span>
         </div>
-        <div class="detail">
-          <dt>E-mail</dt>
-          <dd>{{.Email}}</dd>
+      </div>
+
+      <div class="console-posture" role="group" aria-label="Postura de segurança">
+        <div class="console-posture-head">
+          <span class="console-posture-label">Postura de segurança</span>
+          {{if eq $factors 2}}
+          <span class="badge badge-success">Protegida</span>
+          {{else if eq $factors 1}}
+          <span class="badge badge-warning">Parcial</span>
+          {{else}}
+          <span class="badge badge-destructive">Desprotegida</span>
+          {{end}}
         </div>
-        <div class="detail">
-          <dt>Papel</dt>
-          <dd>{{if .IsAdmin}}Administrador{{else}}Usuário{{end}}</dd>
+
+        <div class="console-posture-methods">
+          <div class="posture-method{{if and $mfa $mfa.TOTPConfirmed}} is-on{{end}}">
+            <span class="posture-method-label">Autenticador</span>
+            <span class="posture-method-state">{{if and $mfa $mfa.TOTPConfirmed}}Ativo{{else}}Inativo{{end}}</span>
+            <span class="posture-method-bar" aria-hidden="true"></span>
+          </div>
+          <div class="posture-method{{if and $mfa $mfa.WebAuthnCount}} is-on{{end}}">
+            <span class="posture-method-label">WebAuthn</span>
+            <span class="posture-method-state">{{if and $mfa $mfa.WebAuthnCount}}Ativo{{else}}Inativo{{end}}</span>
+            <span class="posture-method-bar" aria-hidden="true"></span>
+          </div>
         </div>
-        <div class="detail">
-          <dt>Status</dt>
-          <dd>
-            {{if .Active}}
-            <span class="badge badge-ok">Ativo</span>
-            {{else}}
-            <span class="badge badge-off">Inativo</span>
-            {{end}}
-          </dd>
+
+        <p class="console-posture-note">{{$factors}} de 2 métodos ativos</p>
+      </div>
+    </div>
+
+    <ol class="console-chain" aria-label="Cadeia de acesso desta sessão">
+      <li class="console-chain-step is-done">
+        <span class="console-chain-mark" aria-hidden="true">{{template "icon-check"}}</span>
+        <span class="console-chain-copy">
+          <span class="console-chain-title">Credencial</span>
+          <span class="console-chain-meta">Confirmada</span>
+        </span>
+      </li>
+      <li class="console-chain-step is-done">
+        <span class="console-chain-mark" aria-hidden="true">{{template "icon-check"}}</span>
+        <span class="console-chain-copy">
+          <span class="console-chain-title">Segundo fator</span>
+          <span class="console-chain-meta">
+            {{if eq $factors 2}}2 de 2 ativos{{else if eq $factors 1}}1 de 2 ativo{{else}}Nenhum ativo{{end}}
+          </span>
+        </span>
+      </li>
+      <li class="console-chain-step is-current" aria-current="step">
+        <span class="console-chain-mark" aria-hidden="true"></span>
+        <span class="console-chain-copy">
+          <span class="console-chain-title">Painel</span>
+          <span class="console-chain-meta">Sessão ativa</span>
+        </span>
+      </li>
+    </ol>
+  </header>
+
+  <div class="dashboard-grid console-grid">
+    <article class="card console-factors{{if lt $factors 2}} is-pending{{end}}">
+      <header class="card-head console-card-head">
+        <div>
+          <h2 class="card-title">Fatores de acesso</h2>
+          <p class="card-subtitle">Os métodos que confirmam sua identidade depois da senha.</p>
         </div>
-        <div class="detail">
-          <dt>Cadastrado em</dt>
-          <dd>{{formatDate .CreatedAt}}</dd>
+        <a class="btn {{if lt $factors 2}}btn-primary{{else}}btn-ghost{{end}} btn-sm" href="/mfa/setup">
+          {{if lt $factors 2}}Completar proteção{{else}}Gerenciar{{end}}
+        </a>
+      </header>
+
+      <ul class="factor-list">
+        <li class="factor">
+          <span class="factor-icon" aria-hidden="true">{{template "icon-smartphone"}}</span>
+          <span class="factor-copy">
+            <span class="factor-title">Aplicativo autenticador</span>
+            <span class="factor-text">Códigos de seis dígitos gerados no celular.</span>
+          </span>
+          {{if and $mfa $mfa.TOTPConfirmed}}
+          <span class="factor-state is-active"><span class="factor-state-mark" aria-hidden="true"></span>Ativado</span>
+          {{else}}
+          <span class="factor-state"><span class="factor-state-mark" aria-hidden="true"></span>Inativo</span>
+          <a class="factor-action btn btn-secondary btn-sm" href="/mfa/totp/setup">Configurar aplicativo</a>
+          {{end}}
+        </li>
+        <li class="factor">
+          <span class="factor-icon" aria-hidden="true">{{template "icon-fingerprint"}}</span>
+          <span class="factor-copy">
+            <span class="factor-title">WebAuthn / digital</span>
+            <span class="factor-text">Touch ID, Face ID ou chave de segurança.</span>
+          </span>
+          {{if and $mfa $mfa.WebAuthnCount}}
+          <span class="factor-state is-active"><span class="factor-state-mark" aria-hidden="true"></span>Ativado</span>
+          {{else}}
+          <span class="factor-state"><span class="factor-state-mark" aria-hidden="true"></span>Inativo</span>
+          <a class="factor-action btn btn-secondary btn-sm" href="/mfa/setup">Configurar WebAuthn</a>
+          {{end}}
+        </li>
+      </ul>
+
+      <p class="console-factor-note">
+        {{if eq $factors 2}}Nenhuma ação pendente. Revise os métodos ao trocar de dispositivo.
+        {{else if eq $factors 1}}Falta um método. O segundo fator evita depender de um único dispositivo.
+        {{else}}Ative um método para sair da proteção só por senha.{{end}}
+      </p>
+    </article>
+
+    <article class="card console-session">
+      <header class="card-head console-card-head">
+        <div>
+          <h2 class="card-title">Sessão atual</h2>
+          <p class="card-subtitle">Este acesso, neste navegador.</p>
+        </div>
+        <span class="session-live"><span class="session-live-dot" aria-hidden="true"></span>Ativa</span>
+      </header>
+
+      <dl class="session-facts">
+        <div class="session-fact">
+          <dt>Duração</dt>
+          <dd>24 horas</dd>
+        </div>
+        <div class="session-fact">
+          <dt>Renovação</dt>
+          <dd>Somente com um novo login</dd>
+        </div>
+        <div class="session-fact">
+          <dt>Encerramento</dt>
+          <dd>Pelo botão Sair</dd>
         </div>
       </dl>
-    </article>
-    <article class="card">
-      <h2 class="card-title">Sessão</h2>
-      <p class="card-text">
-        Sua sessão tem duração de 24 horas e é renovada apenas com um novo login.
-      </p>
-      <p class="card-text">
-        Para encerrar com segurança em um computador compartilhado, use o botão
-        <strong>Sair</strong> no topo da página.
-      </p>
+
+      <form method="post" action="/logout" class="session-logout">
+        <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+        <button type="submit" class="btn btn-secondary btn-block">
+          {{template "icon-logout"}}Encerrar sessão
+        </button>
+      </form>
     </article>
   </div>
+
+  {{if .IsAdmin}}
+  <section class="console-admin-bar" aria-label="Administração">
+    <div class="console-admin-copy">
+      <span class="console-admin-icon" aria-hidden="true">{{template "icon-users"}}</span>
+      <div class="console-admin-text">
+        <h2 class="console-admin-title">Administração</h2>
+        <p class="console-admin-desc">Usuários, status e fatores de toda a base.</p>
+      </div>
+    </div>
+    <a class="btn btn-secondary" href="/admin/users">
+      Gerenciar usuários
+      {{template "icon-chevron-right"}}
+    </a>
+  </section>
+  {{end}}
 </section>
 {{end}}
 {{end}}

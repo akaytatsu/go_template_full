@@ -1,0 +1,54 @@
+{
+  "title": "Escolha a estrutura da tela de usuários",
+  "question": "A rolagem definiu o Livro de contas como lead. Fique com ele, escolha outra estrutura ou role de novo.",
+  "options": [
+    {
+      "id": "ledger",
+      "kind": "assigned",
+      "kicker": "THE ROLL",
+      "label": "Livro de contas",
+      "lineage": "Superfície Obsidiana — registro de governança",
+      "thesis": "A base abre como um balanço e continua como um registro: números reais no topo, cada conta na sua linha.",
+      "palette": ["#111319", "#191B22", "#4D8EFF", "#4ADE80", "#FBBF24", "#F87171"],
+      "materials": ["hairlines fantasma", "números tabulares em mono", "gutter de estado por linha", "faixa de balanço"],
+      "viewport": "Cabeçalho com título e ação; abaixo, uma faixa de balanço de quatro números reais; o registro ocupa o resto com gutter de estado, linhas de 44 px e ações inline.",
+      "risk": "Pode esfriar a tela e virar contabilidade de verdade se o mono e as réguas escaparem da densidade do sistema.",
+      "html": ".impeccable/mocks/decision/ledger.html",
+      "comp": ".impeccable/mocks/decision/ledger.webp"
+    },
+    {
+      "id": "contact-sheet",
+      "kind": "dealt",
+      "label": "Ficha de equipe",
+      "lineage": "Superfície Obsidiana — diretório de pessoas",
+      "thesis": "Cada conta é uma ficha: a postura de segurança se lê de longe e a ação rápida mora na ficha.",
+      "palette": ["#111319", "#191B22", "#4D8EFF", "#4ADE80", "#FBBF24", "#F87171"],
+      "materials": ["grade de fichas", "avatar com marca de estado", "chips de fator quadrados", "contagens em linha"],
+      "viewport": "Uma linha de contagens sobre uma grade de fichas em quatro colunas; cada ficha traz identidade, papel, fatores e ações rápidas no rodapé.",
+      "risk": "Varredura mais lenta que a tabela e densidade baixa quando a base cresce; foi desenhada para dezenas.",
+      "html": ".impeccable/mocks/decision/contact-sheet.html",
+      "comp": ".impeccable/mocks/decision/contact-sheet.webp"
+    },
+    {
+      "id": "status-rail",
+      "kind": "dealt",
+      "label": "Rail de situação",
+      "lineage": "Superfície Obsidiana — mesa de leitura",
+      "thesis": "O estado da base fica parado à esquerda enquanto o registro rola à direita.",
+      "palette": ["#111319", "#191B22", "#4D8EFF", "#4ADE80", "#FBBF24", "#F87171"],
+      "materials": ["rail de 272 px", "fita de cobertura empilhada", "filtros com contagem", "lista compacta"],
+      "viewport": "Duas colunas: rail com total grande, fita de cobertura e filtros contados; à direita, busca, registro compacto e paginação.",
+      "risk": "Um segundo rail ao lado da sidebar aperta a tabela em 1024–1280 px e pode competir com a navegação do app.",
+      "html": ".impeccable/mocks/decision/status-rail.html",
+      "comp": ".impeccable/mocks/decision/status-rail.webp"
+    }
+  ],
+  "reroll": {
+    "registers": ["safer", "bolder"]
+  },
+  "buildPath": {
+    "value": "code",
+    "toggle": true
+  },
+  "steer": true
+}

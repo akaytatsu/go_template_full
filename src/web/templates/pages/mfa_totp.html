@@ -1,0 +1,34 @@
+{{define "content"}}
+{{with .MFA}}
+<section class="auth">
+  <div class="card auth-card mfa-totp-card">
+    <h1 class="auth-title">Aplicativo autenticador</h1>
+    <p class="auth-subtitle">
+      Escaneie o QR code com o aplicativo e informe o código de seis dígitos.
+    </p>
+
+    {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+
+    <img class="mfa-qr" src="/mfa/totp/qr" width="256" height="256"
+         alt="QR code para configurar o aplicativo autenticador">
+
+    <p class="card-text">
+      Não consegue ler o QR code? Digite este segredo no aplicativo:
+    </p>
+    <p class="secret-code"><code>{{.Secret}}</code></p>
+
+    <form method="post" action="/mfa/totp/confirm" class="form">
+      <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+      <input type="hidden" name="next" value="{{.Next}}">
+      <div class="field">
+        <label for="code">Código de verificação</label>
+        <input id="code" name="code" type="text" inputmode="numeric"
+               autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"
+               minlength="6" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Ativar</button>
+    </form>
+  </div>
+</section>
+{{end}}
+{{end}}

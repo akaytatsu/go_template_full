@@ -5,6 +5,11 @@
 # ============================================================================
 FROM golang:1.27.4-trixie AS builder
 
+# Metadados exibidos no rodapé da área logada (ver AGENTS.md). O SteerAI CD,
+# quando existir, deve sobrescrever estes build args.
+ARG BUILD_VERSION=""
+ARG BUILD_TIME=""
+
 # CGO_ENABLED=0: o binário é estático puro, o que permite a imagem final
 # distroless/static (sem shell e sem bibliotecas do sistema).
 ENV CGO_ENABLED=0 \
@@ -27,7 +32,9 @@ COPY . .
 # usuários; `-trimpath` remove caminhos do host do binário.
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    go build -trimpath -tags netgo,osusergo -ldflags="-s -w" -o /build/app_bin .
+    go build -trimpath -tags netgo,osusergo \
+    -ldflags="-s -w -X app/pkg/buildinfo.Version=${BUILD_VERSION} -X app/pkg/buildinfo.BuildTime=${BUILD_TIME}" \
+    -o /build/app_bin .
 
 # Create tmp directory in builder stage (will be copied to final stage)
 RUN mkdir -p /tmp && chmod 1777 /tmp

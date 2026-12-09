@@ -1,237 +1,483 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T00:00:00Z",
-  "title": "Design System: Template Go — Aplicação Web SSR",
+  "generatedAt": "2026-12-09T10:24:45Z",
+  "title": "Design System: Go Template — Aplicação Web SSR",
   "extensions": {
     "colorMeta": {
-      "accent": {
+      "surface-dim": {
+        "role": "neutral",
+        "displayName": "Obsidiana",
+        "canonical": "#111319",
+        "tonalRamp": [
+          "#070809",
+          "#0C0E14",
+          "#111319",
+          "#191B22",
+          "#282A30",
+          "#454A55",
+          "#7A808C",
+          "#C2C6D6"
+        ]
+      },
+      "surface-container-lowest": {
+        "role": "neutral",
+        "displayName": "Obsidiana Profunda",
+        "canonical": "#0C0E14",
+        "tonalRamp": [
+          "#050609",
+          "#0C0E14",
+          "#12141B",
+          "#1A1D25",
+          "#282B34",
+          "#454A55",
+          "#7A808C",
+          "#C2C6D6"
+        ]
+      },
+      "surface-container-low": {
+        "role": "neutral",
+        "displayName": "Grafite Elevado",
+        "canonical": "#191B22",
+        "tonalRamp": [
+          "#0C0E14",
+          "#111319",
+          "#191B22",
+          "#22252D",
+          "#282A30",
+          "#454A55",
+          "#7A808C",
+          "#C2C6D6"
+        ]
+      },
+      "surface-container-high": {
+        "role": "neutral",
+        "displayName": "Grafite Ativo",
+        "canonical": "#282A30",
+        "tonalRamp": [
+          "#191B22",
+          "#22252D",
+          "#282A30",
+          "#33363E",
+          "#40434C",
+          "#5A5E68",
+          "#8A909C",
+          "#C2C6D6"
+        ]
+      },
+      "surface-container-highest": {
+        "role": "neutral",
+        "displayName": "Vidro",
+        "canonical": "rgba(40, 42, 48, 0.70)",
+        "tonalRamp": [
+          "#191B22",
+          "#22252D",
+          "#282A30",
+          "#33363E",
+          "#40434C",
+          "#5A5E68",
+          "#8A909C",
+          "#C2C6D6"
+        ]
+      },
+      "k-primary": {
         "role": "primary",
-        "displayName": "Índigo de Ação",
-        "canonical": "#4f46e5",
+        "displayName": "Azul Cortex",
+        "canonical": "#ADC6FF",
         "tonalRamp": [
-          "#1e1b4b",
-          "#312e81",
-          "#3730a3",
-          "#4338ca",
-          "#4f46e5",
-          "#6366f1",
-          "#a5b4fc",
-          "#e0e7ff"
+          "#0B1B3A",
+          "#1E3A6E",
+          "#2F5AA8",
+          "#4D8EFF",
+          "#7FAEFF",
+          "#ADC6FF",
+          "#CFE0FF",
+          "#EAF1FF"
         ]
       },
-      "accent-strong": {
+      "k-primary-container": {
         "role": "primary",
-        "displayName": "Índigo Profundo",
-        "canonical": "#4338ca",
+        "displayName": "Azul Profundo",
+        "canonical": "#4D8EFF",
         "tonalRamp": [
-          "#1e1b4b",
-          "#312e81",
-          "#3730a3",
-          "#4338ca",
-          "#4f46e5",
-          "#6366f1",
-          "#a5b4fc",
-          "#e0e7ff"
+          "#0B1B3A",
+          "#173B7A",
+          "#1F5BB8",
+          "#2F7BEE",
+          "#4D8EFF",
+          "#7FAEFF",
+          "#ADC6FF",
+          "#EAF1FF"
         ]
       },
-      "background": {
+      "k-primary-tint": {
+        "role": "primary",
+        "displayName": "Tinta Azul",
+        "canonical": "rgba(77, 142, 255, 0.08)",
+        "tonalRamp": [
+          "#0B1B3A",
+          "#173B7A",
+          "#1F5BB8",
+          "#2F7BEE",
+          "#4D8EFF",
+          "#7FAEFF",
+          "#ADC6FF",
+          "#EAF1FF"
+        ]
+      },
+      "on-surface": {
         "role": "neutral",
-        "displayName": "Papel Frio",
-        "canonical": "#f5f6fa",
+        "displayName": "Névoa de Texto",
+        "canonical": "#E2E2E5",
         "tonalRamp": [
-          "#0b0f19",
-          "#151a26",
-          "#1b2130",
-          "#2a3242",
-          "#5b6472",
-          "#9aa4b2",
-          "#e2e5ec",
-          "#f5f6fa"
+          "#1A1B1E",
+          "#3A3B3F",
+          "#5D5E63",
+          "#83858B",
+          "#A9ABB1",
+          "#C2C6D6",
+          "#E2E2E5",
+          "#F7F7F9"
         ]
       },
-      "surface": {
+      "on-surface-variant": {
         "role": "neutral",
-        "displayName": "Superfície",
-        "canonical": "#ffffff",
+        "displayName": "Névoa Secundária",
+        "canonical": "#C2C6D6",
         "tonalRamp": [
-          "#0b0f19",
-          "#151a26",
-          "#1b2130",
-          "#2a3242",
-          "#5b6472",
-          "#9aa4b2",
-          "#e2e5ec",
-          "#ffffff"
+          "#1A1C22",
+          "#3A3D46",
+          "#5A5E68",
+          "#7A808C",
+          "#9AA0AD",
+          "#C2C6D6",
+          "#DDE0E8",
+          "#F2F3F7"
         ]
       },
-      "surface-muted": {
-        "role": "neutral",
-        "displayName": "Superfície Suave",
-        "canonical": "#f9fafb",
-        "tonalRamp": [
-          "#111827",
-          "#1b2130",
-          "#2a3242",
-          "#5b6472",
-          "#9aa4b2",
-          "#e2e5ec",
-          "#f3f4f6",
-          "#f9fafb"
-        ]
-      },
-      "border": {
-        "role": "neutral",
-        "displayName": "Borda",
-        "canonical": "#e2e5ec",
-        "tonalRamp": [
-          "#111827",
-          "#2a3242",
-          "#5b6472",
-          "#9aa4b2",
-          "#c3c9d4",
-          "#e2e5ec",
-          "#eef0f5",
-          "#f9fafb"
-        ]
-      },
-      "text": {
-        "role": "neutral",
-        "displayName": "Tinta",
-        "canonical": "#111827",
-        "tonalRamp": [
-          "#030712",
-          "#111827",
-          "#1f2937",
-          "#374151",
-          "#4b5563",
-          "#6b7280",
-          "#9ca3af",
-          "#f3f4f6"
-        ]
-      },
-      "text-muted": {
-        "role": "neutral",
-        "displayName": "Tinta Atenuada",
-        "canonical": "#5b6472",
-        "tonalRamp": [
-          "#111827",
-          "#2a3242",
-          "#3f4857",
-          "#5b6472",
-          "#7b8595",
-          "#9aa4b2",
-          "#c3c9d4",
-          "#e2e5ec"
-        ]
-      },
-      "danger": {
+      "k-secondary": {
         "role": "tertiary",
-        "displayName": "Vermelho de Erro",
-        "canonical": "#b91c1c",
+        "displayName": "Verde Sinal",
+        "canonical": "#4ADE80",
         "tonalRamp": [
-          "#450a0a",
-          "#7f1d1d",
-          "#991b1b",
-          "#b91c1c",
-          "#dc2626",
-          "#f87171",
-          "#fca5a5",
-          "#fee2e2"
-        ]
-      },
-      "success": {
-        "role": "tertiary",
-        "displayName": "Verde de Sucesso",
-        "canonical": "#15803d",
-        "tonalRamp": [
-          "#052e16",
-          "#14532d",
+          "#052E16",
+          "#14532D",
           "#166534",
-          "#15803d",
-          "#16a34a",
-          "#4ade80",
-          "#86efac",
-          "#dcfce7"
+          "#16A34A",
+          "#4ADE80",
+          "#86EFAC",
+          "#BBF7D0",
+          "#DCFCE7"
+        ]
+      },
+      "k-error": {
+        "role": "tertiary",
+        "displayName": "Vermelho Alerta",
+        "canonical": "#F87171",
+        "tonalRamp": [
+          "#450A0A",
+          "#7F1D1D",
+          "#991B1B",
+          "#DC2626",
+          "#F87171",
+          "#FCA5A5",
+          "#FECACA",
+          "#FEE2E2"
+        ]
+      },
+      "k-warning": {
+        "role": "tertiary",
+        "displayName": "Âmbar Atenção",
+        "canonical": "#FBBF24",
+        "tonalRamp": [
+          "#451A03",
+          "#78350F",
+          "#B45309",
+          "#D97706",
+          "#FBBF24",
+          "#FCD34D",
+          "#FDE68A",
+          "#FEF3C7"
+        ]
+      },
+      "k-accent-violet": {
+        "role": "tertiary",
+        "displayName": "Violeta IA",
+        "canonical": "#A78BFA",
+        "tonalRamp": [
+          "#2E1065",
+          "#4C1D95",
+          "#6D28D9",
+          "#8B5CF6",
+          "#A78BFA",
+          "#C4B5FD",
+          "#DDD6FE",
+          "#EDE9FE"
+        ]
+      },
+      "k-accent-teal": {
+        "role": "tertiary",
+        "displayName": "Turquesa Dados",
+        "canonical": "#22D3EE",
+        "tonalRamp": [
+          "#083344",
+          "#155E75",
+          "#0E7490",
+          "#0891B2",
+          "#22D3EE",
+          "#67E8F9",
+          "#A5F3FC",
+          "#CFFAFE"
+        ]
+      },
+      "ghost-border-10": {
+        "role": "neutral",
+        "displayName": "Borda Fantasma 10",
+        "canonical": "rgba(194, 198, 214, 0.10)",
+        "tonalRamp": [
+          "#111319",
+          "#3A3D46",
+          "#5A5E68",
+          "#7A808C",
+          "#9AA0AD",
+          "#C2C6D6",
+          "#DDE0E8",
+          "#F2F3F7"
+        ]
+      },
+      "ghost-border": {
+        "role": "neutral",
+        "displayName": "Borda Fantasma 15",
+        "canonical": "rgba(194, 198, 214, 0.15)",
+        "tonalRamp": [
+          "#111319",
+          "#3A3D46",
+          "#5A5E68",
+          "#7A808C",
+          "#9AA0AD",
+          "#C2C6D6",
+          "#DDE0E8",
+          "#F2F3F7"
+        ]
+      },
+      "ghost-border-20": {
+        "role": "neutral",
+        "displayName": "Borda Fantasma 20",
+        "canonical": "rgba(194, 198, 214, 0.20)",
+        "tonalRamp": [
+          "#111319",
+          "#3A3D46",
+          "#5A5E68",
+          "#7A808C",
+          "#9AA0AD",
+          "#C2C6D6",
+          "#DDE0E8",
+          "#F2F3F7"
+        ]
+      },
+      "chart-1": {
+        "role": "tertiary",
+        "displayName": "Gráfico 1",
+        "canonical": "#4D8EFF",
+        "tonalRamp": [
+          "#0B1B3A",
+          "#173B7A",
+          "#1F5BB8",
+          "#2F7BEE",
+          "#4D8EFF",
+          "#7FAEFF",
+          "#ADC6FF",
+          "#EAF1FF"
+        ]
+      },
+      "chart-2": {
+        "role": "tertiary",
+        "displayName": "Gráfico 2",
+        "canonical": "#A78BFA",
+        "tonalRamp": [
+          "#2E1065",
+          "#4C1D95",
+          "#6D28D9",
+          "#8B5CF6",
+          "#A78BFA",
+          "#C4B5FD",
+          "#DDD6FE",
+          "#EDE9FE"
+        ]
+      },
+      "chart-3": {
+        "role": "tertiary",
+        "displayName": "Gráfico 3",
+        "canonical": "#22D3EE",
+        "tonalRamp": [
+          "#083344",
+          "#155E75",
+          "#0E7490",
+          "#0891B2",
+          "#22D3EE",
+          "#67E8F9",
+          "#A5F3FC",
+          "#CFFAFE"
+        ]
+      },
+      "chart-4": {
+        "role": "tertiary",
+        "displayName": "Gráfico 4",
+        "canonical": "#F472B6",
+        "tonalRamp": [
+          "#500724",
+          "#831843",
+          "#9D174D",
+          "#DB2777",
+          "#F472B6",
+          "#F9A8D4",
+          "#FBCFE8",
+          "#FCE7F3"
+        ]
+      },
+      "chart-5": {
+        "role": "tertiary",
+        "displayName": "Gráfico 5",
+        "canonical": "#FBBF24",
+        "tonalRamp": [
+          "#451A03",
+          "#78350F",
+          "#B45309",
+          "#D97706",
+          "#FBBF24",
+          "#FCD34D",
+          "#FDE68A",
+          "#FEF3C7"
+        ]
+      },
+      "chart-6": {
+        "role": "tertiary",
+        "displayName": "Gráfico 6",
+        "canonical": "#4ADE80",
+        "tonalRamp": [
+          "#052E16",
+          "#14532D",
+          "#166534",
+          "#16A34A",
+          "#4ADE80",
+          "#86EFAC",
+          "#BBF7D0",
+          "#DCFCE7"
+        ]
+      },
+      "chart-7": {
+        "role": "tertiary",
+        "displayName": "Gráfico 7",
+        "canonical": "#FB923C",
+        "tonalRamp": [
+          "#431407",
+          "#7C2D12",
+          "#9A3412",
+          "#EA580C",
+          "#FB923C",
+          "#FDBA74",
+          "#FED7AA",
+          "#FFEDD5"
+        ]
+      },
+      "chart-8": {
+        "role": "tertiary",
+        "displayName": "Gráfico 8",
+        "canonical": "#94A3B8",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#F1F5F9"
         ]
       }
     },
     "typographyMeta": {
-      "display-xl": {
-        "displayName": "Display XL",
-        "purpose": "Código de status nas páginas de erro (3rem)."
+      "display-sm": {
+        "displayName": "Display SM",
+        "purpose": "Título de login, boas-vindas do dashboard e código de erro (36 px; 26 px abaixo de 640 px)."
       },
-      "display": {
-        "displayName": "Display",
-        "purpose": "Título de boas-vindas do dashboard."
-      },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "Título da tela de login."
-      },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Título de cartão e de página de erro."
-      },
-      "subtitle": {
-        "displayName": "Subtitle",
-        "purpose": "Título de cartão no dashboard."
-      },
-      "brand": {
-        "displayName": "Brand",
-        "purpose": "Nome da aplicação na topbar."
-      },
-      "body": {
-        "displayName": "Body",
-        "purpose": "Texto corrente em 16px, com line-height 1.55."
+      "title-sm": {
+        "displayName": "Title SM",
+        "purpose": "Título de cartão, marca e título de erro (16 px)."
       },
       "body-sm": {
-        "displayName": "Body Small",
-        "purpose": "Alertas, flash e texto de apoio."
+        "displayName": "Body SM",
+        "purpose": "Texto corrente e padrão de toda a interface (13 px)."
       },
-      "nav": {
-        "displayName": "Nav",
-        "purpose": "Nome do usuário e ações da topbar."
+      "label-sm": {
+        "displayName": "Label SM",
+        "purpose": "Rótulos de formulário, dt de detalhes, badges, avatar e e-mail (11 px caixa alta)."
       },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Rótulos de formulário e dt de detalhes."
+      "code-sm": {
+        "displayName": "Code SM",
+        "purpose": "JetBrains Mono para código, kbd e dados (12 px)."
       },
-      "caption": {
-        "displayName": "Caption",
-        "purpose": "Rodapé e textos auxiliares."
-      },
-      "meta": {
-        "displayName": "Meta",
-        "purpose": "E-mail do usuário e badges."
-      },
-      "micro": {
-        "displayName": "Micro",
-        "purpose": "Metadados em caixa alta, como dt de detalhes (0.05em)."
+      "display-sm-mobile": {
+        "displayName": "Display SM — mobile",
+        "purpose": "Título de login, boas-vindas e código de erro abaixo de 640 px (26 px)."
       }
     },
     "shadows": [
       {
-        "name": "ambient-card",
-        "value": "0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 30px rgba(16, 24, 40, 0.08)",
-        "purpose": "Separação baixa de cartões, topbar e skip-link no tema claro."
+        "name": "shadow-xs",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Detalhe mínimo em cartões e controles; profundidade continua tonal."
       },
       {
-        "name": "ambient-card-dark",
-        "value": "0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45)",
-        "purpose": "Mesma separação no dark mode."
+        "name": "shadow-overlay",
+        "value": "0 8px 24px rgba(0, 0, 0, 0.4)",
+        "purpose": "Dropdowns, selects, tooltips, popovers e o skip-link."
+      },
+      {
+        "name": "shadow-ambient",
+        "value": "0 32px 64px rgba(0, 0, 0, 0.12)",
+        "purpose": "Modais e diálogos acima da página."
+      },
+      {
+        "name": "shadow-glow-primary",
+        "value": "0 0 24px 0 rgba(77, 142, 255, 0.25)",
+        "purpose": "Halo azul reservado a elementos com gradient-primary, no máximo um por viewport."
       }
     ],
     "motion": [
       {
-        "name": "ease-state",
-        "value": "0.15s ease",
+        "name": "motion-fast",
+        "value": "150ms",
         "purpose": "Transição padrão de cor, fundo e borda em botões e inputs."
+      },
+      {
+        "name": "motion-base",
+        "value": "200ms",
+        "purpose": "Passo intermediário para transições maiores."
+      },
+      {
+        "name": "motion-slow",
+        "value": "300ms",
+        "purpose": "Passo lento para mudanças de estado amplas."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0, 0, 0.2, 1)",
+        "purpose": "Easing de todas as transições em uso."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Easing reservado a movimentos que entram e saem."
       }
     ],
     "breakpoints": [
       {
         "name": "sm",
         "value": "640px"
+      },
+      {
+        "name": "input-zoom-guard",
+        "value": "767px"
       }
     ]
   },
@@ -240,102 +486,157 @@
       "name": "Botão Primário",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Ação principal da tela, como entrar ou confirmar.",
+      "description": "Ação principal da tela, com gradiente azul e rótulo escuro em caixa alta.",
       "html": "<button class=\"ds-btn-primary\" type=\"button\">Entrar</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; font: inherit; font-weight: 600; color: #ffffff; background: var(--accent, #4f46e5); border: 1px solid transparent; border-radius: var(--radius-sm, 8px); cursor: pointer; transition: background-color 0.15s ease; } .ds-btn-primary:hover { background: var(--accent-strong, #4338ca); } .ds-btn-primary:focus-visible { outline: 3px solid var(--accent, #4f46e5); outline-offset: 2px; }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px; border: 1px solid transparent; border-radius: var(--radius-sm, 4px); background: var(--gradient-primary, linear-gradient(135deg, #ADC6FF 0%, #4D8EFF 100%)); color: var(--surface-container-lowest, #0C0E14); font-family: var(--font-body, Inter, system-ui, sans-serif); font-size: var(--text-label-sm, 0.6875rem); font-weight: 500; line-height: 1; letter-spacing: 0.05em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer; transition: filter var(--motion-fast, 150ms) var(--ease-out, cubic-bezier(0, 0, 0.2, 1)); } .ds-btn-primary:hover { filter: brightness(1.1); } .ds-btn-primary:active { filter: brightness(0.95); } .ds-btn-primary:focus-visible { outline: none; box-shadow: var(--focus-ring, 0 0 0 2px #111319, 0 0 0 4px #4D8EFF); }"
+    },
+    {
+      "name": "Botão Secundário",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ação de apoio com borda fantasma e fundo transparente.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Cancelar</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px; border: 1px solid var(--ghost-border-20, rgba(194, 198, 214, 0.20)); border-radius: var(--radius-sm, 4px); background: transparent; color: var(--on-surface, #E2E2E5); font-family: var(--font-body, Inter, system-ui, sans-serif); font-size: var(--text-body-sm, 0.8125rem); font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--motion-fast, 150ms) var(--ease-out, cubic-bezier(0, 0, 0.2, 1)); } .ds-btn-secondary:hover { background: rgba(40, 42, 48, 0.5); color: var(--on-surface, #E2E2E5); } .ds-btn-secondary:active { background: rgba(40, 42, 48, 0.7); } .ds-btn-secondary:focus-visible { outline: none; box-shadow: var(--focus-ring, 0 0 0 2px #111319, 0 0 0 4px #4D8EFF); }"
     },
     {
       "name": "Botão Fantasma",
       "kind": "button",
       "refersTo": "button-ghost",
-      "description": "Ação secundária, como sair ou cancelar.",
+      "description": "Ação discreta da topbar, como sair da sessão.",
       "html": "<button class=\"ds-btn-ghost\" type=\"button\">Sair</button>",
-      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; font: inherit; font-weight: 600; color: var(--text, #111827); background: transparent; border: 1px solid var(--border, #e2e5ec); border-radius: var(--radius-sm, 8px); cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease; } .ds-btn-ghost:hover { background: var(--surface-muted, #f9fafb); } .ds-btn-ghost:focus-visible { outline: 3px solid var(--accent, #4f46e5); outline-offset: 2px; }"
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-sm, 4px); background: transparent; color: var(--on-surface-variant, #C2C6D6); font-family: var(--font-body, Inter, system-ui, sans-serif); font-size: var(--text-body-sm, 0.8125rem); font-weight: 500; line-height: 1; cursor: pointer; transition: background-color var(--motion-fast, 150ms) var(--ease-out, cubic-bezier(0, 0, 0.2, 1)), color var(--motion-fast, 150ms) var(--ease-out, cubic-bezier(0, 0, 0.2, 1)); } .ds-btn-ghost:hover { background: var(--surface-container-high, #282A30); color: var(--on-surface, #E2E2E5); } .ds-btn-ghost:active { background: rgba(40, 42, 48, 0.7); } .ds-btn-ghost:focus-visible { outline: none; box-shadow: var(--focus-ring, 0 0 0 2px #111319, 0 0 0 4px #4D8EFF); }"
     },
     {
       "name": "Campo de Texto",
       "kind": "input",
-      "refersTo": "field",
-      "description": "Entrada de formulário com rótulo e foco em anel índigo.",
+      "refersTo": "input",
+      "description": "Entrada de formulário de 36 px com rótulo em caixa alta e foco em anel azul sem offset.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">E-mail</span><input class=\"ds-input\" type=\"email\" placeholder=\"voce@exemplo.com\"></label>",
-      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; } .ds-field-label { font-size: 0.88rem; font-weight: 600; color: var(--text, #111827); } .ds-input { width: 100%; box-sizing: border-box; padding: 11px 13px; font: inherit; font-size: 16px; color: var(--text, #111827); background: var(--surface-muted, #f9fafb); border: 1px solid var(--border, #e2e5ec); border-radius: var(--radius-sm, 8px); transition: border-color 0.15s ease, box-shadow 0.15s ease; } .ds-input:focus { outline: none; border-color: var(--accent, #4f46e5); box-shadow: 0 0 0 3px var(--accent-soft, rgba(79, 70, 229, 0.12)); }"
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; font-family: var(--font-body, Inter, system-ui, sans-serif); } .ds-field-label { color: var(--on-surface, #E2E2E5); font-size: var(--text-label-sm, 0.6875rem); font-weight: 500; line-height: 1.3; letter-spacing: 0.05em; text-transform: uppercase; } .ds-input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--ghost-border-20, rgba(194, 198, 214, 0.20)); border-radius: var(--radius-sm, 4px); background: var(--surface-dim, #111319); color: var(--on-surface, #E2E2E5); font-family: var(--font-body, Inter, system-ui, sans-serif); font-size: var(--text-body-sm, 0.8125rem); line-height: 1.5; caret-color: var(--k-primary-container, #4D8EFF); transition: border-color var(--motion-fast, 150ms) var(--ease-out, cubic-bezier(0, 0, 0.2, 1)), box-shadow var(--motion-fast, 150ms) var(--ease-out, cubic-bezier(0, 0, 0.2, 1)); } .ds-input::placeholder { color: rgba(194, 198, 214, 0.5); } .ds-input:focus { outline: none; border-color: rgba(77, 142, 255, 0.5); box-shadow: var(--focus-ring-tight, 0 0 0 2px rgba(77, 142, 255, 0.5)); }"
     },
     {
       "name": "Cartão",
       "kind": "card",
       "refersTo": "card",
-      "description": "Superfície padrão para agrupar conteúdo no painel.",
+      "description": "Superfície tonal de 6 px para agrupar conteúdo, com borda fantasma e sombra mínima.",
       "html": "<article class=\"ds-card\"><h2 class=\"ds-card-title\">Perfil</h2><p class=\"ds-card-text\">Conteúdo do cartão.</p></article>",
-      "css": ".ds-card { padding: 28px; color: var(--text, #111827); background: var(--surface, #ffffff); border: 1px solid var(--border, #e2e5ec); border-radius: var(--radius, 14px); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 30px rgba(16, 24, 40, 0.08); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; } .ds-card-title { margin: 0 0 18px; font-size: 1.1rem; letter-spacing: -0.01em; } .ds-card-text { margin: 0; color: var(--text-muted, #5b6472); }"
+      "css": ".ds-card { padding: 20px; background: var(--surface-container-low, #191B22); border: 1px solid var(--ghost-border, rgba(194, 198, 214, 0.15)); border-radius: var(--radius-md, 6px); box-shadow: var(--shadow-xs, 0 1px 2px 0 rgb(0 0 0 / 0.05)); color: var(--on-surface, #E2E2E5); font-family: var(--font-body, Inter, system-ui, sans-serif); } .ds-card-title { margin: 0 0 16px; color: var(--on-surface, #E2E2E5); font-size: var(--text-title-sm, 1rem); font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; } .ds-card-text { margin: 0 0 12px; color: var(--on-surface-variant, #C2C6D6); font-size: var(--text-body-sm, 0.8125rem); line-height: 1.5; } .ds-card-text:last-child { margin-bottom: 0; }"
     },
     {
-      "name": "Alerta Informativo",
-      "kind": "custom",
-      "refersTo": "field",
-      "description": "Mensagem de estado com fundo suave e borda translúcida.",
-      "html": "<div class=\"ds-flash\" role=\"status\">Sessão encerrada com segurança.</div>",
-      "css": ".ds-flash { padding: 12px 14px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 0.92rem; color: var(--accent-strong, #4338ca); background: var(--accent-soft, rgba(79, 70, 229, 0.12)); border: 1px solid color-mix(in srgb, var(--accent, #4f46e5) 35%, transparent); border-radius: var(--radius-sm, 8px); }"
+      "name": "Topbar",
+      "kind": "nav",
+      "refersTo": "topbar",
+      "description": "Barra sticky de 48 px com marca em gradiente e ação de saída discreta.",
+      "html": "<header class=\"ds-topbar\"><a class=\"ds-brand\" href=\"#\"><span class=\"ds-brand-mark\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6l-8-4Z\"/><path d=\"m8.5 12 2.5 2.5 4.5-5\"/></svg></span><span class=\"ds-brand-name\">Go Template</span></a><button class=\"ds-topbar-logout\" type=\"button\">Sair</button></header>",
+      "css": ".ds-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 48px; padding: 0 24px; background: var(--surface-dim, #111319); border-bottom: 1px solid var(--ghost-border, rgba(194, 198, 214, 0.15)); font-family: var(--font-body, Inter, system-ui, sans-serif); } .ds-brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--on-surface, #E2E2E5); font-size: var(--text-title-sm, 1rem); font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; text-decoration: none; } .ds-brand-mark { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 36px; height: 36px; border-radius: var(--radius-sm, 4px); background: var(--gradient-primary, linear-gradient(135deg, #ADC6FF 0%, #4D8EFF 100%)); color: var(--surface-container-lowest, #0C0E14); } .ds-brand-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .ds-topbar-logout { height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-sm, 4px); background: transparent; color: var(--on-surface-variant, #C2C6D6); font: inherit; font-size: var(--text-body-sm, 0.8125rem); font-weight: 500; cursor: pointer; transition: background-color var(--motion-fast, 150ms) var(--ease-out, cubic-bezier(0, 0, 0.2, 1)), color var(--motion-fast, 150ms) var(--ease-out, cubic-bezier(0, 0, 0.2, 1)); } .ds-topbar-logout:hover { background: var(--surface-container-high, #282A30); color: var(--on-surface, #E2E2E5); } .ds-topbar-logout:focus-visible { outline: none; box-shadow: var(--focus-ring, 0 0 0 2px #111319, 0 0 0 4px #4D8EFF); }"
     },
     {
       "name": "Badge de Status",
       "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Indicador compacto de estado, retangular de 4 px e nunca em pílula.",
+      "html": "<span class=\"ds-badge ds-badge-success\">Ativo</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid transparent; border-radius: var(--radius-sm, 4px); font-family: var(--font-body, Inter, system-ui, sans-serif); font-size: var(--text-label-sm, 0.6875rem); font-weight: 500; line-height: 1.3; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; } .ds-badge-success { background: rgba(74, 222, 128, 0.2); color: var(--k-secondary, #4ADE80); }"
+    },
+    {
+      "name": "Alerta / Flash",
+      "kind": "custom",
       "refersTo": null,
-      "description": "Indicador compacto de estado ativo/inativo.",
-      "html": "<span class=\"ds-badge ds-badge-ok\">Ativo</span>",
-      "css": ".ds-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 0.8rem; font-weight: 600; } .ds-badge-ok { color: var(--success, #15803d); background: var(--success-soft, rgba(21, 128, 61, 0.12)); }"
+      "description": "Mensagem de estado com fundo tinta a 10%, borda esquerda semântica e raio de 6 px.",
+      "html": "<div class=\"ds-alert ds-alert-info\" role=\"status\">Sessão encerrada com segurança.</div>",
+      "css": ".ds-alert { padding: 12px 16px; border: 0; border-left: 3px solid transparent; border-radius: var(--radius-md, 6px); color: var(--on-surface-variant, #C2C6D6); font-family: var(--font-body, Inter, system-ui, sans-serif); font-size: var(--text-body-sm, 0.8125rem); line-height: 1.5; } .ds-alert-info { background: rgba(77, 142, 255, 0.1); border-left-color: var(--k-primary-container, #4D8EFF); }"
+    },
+    {
+      "name": "Avatar",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Iniciais do usuário em um quadrado de 28 px com raio de 4 px, não circular.",
+      "html": "<span class=\"ds-avatar\" aria-hidden=\"true\">TF</span>",
+      "css": ".ds-avatar { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 28px; height: 28px; border-radius: var(--radius-sm, 4px); background: rgba(173, 198, 255, 0.2); color: var(--k-primary, #ADC6FF); font-family: var(--font-body, Inter, system-ui, sans-serif); font-size: var(--text-label-sm, 0.6875rem); font-weight: 500; line-height: 1; letter-spacing: 0.05em; }"
+    },
+    {
+      "name": "Cartão de Método MFA",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Cartão de fator com título, badge de estado e ação; o QR do TOTP sempre usa fundo branco.",
+      "html": "<article class=\"ds-card mfa-card\"><div class=\"mfa-card-head\"><h2 class=\"ds-card-title\">Aplicativo autenticador</h2><span class=\"ds-badge ds-badge-success\">Ativado</span></div><p class=\"ds-card-text\">Códigos de seis dígitos.</p><img class=\"mfa-qr\" src=\"/mfa/totp/qr\" width=\"256\" height=\"256\" alt=\"QR code do aplicativo autenticador\"><p class=\"secret-code\"><code>ABCD EFGH</code></p></article>",
+      "css": ".mfa-card { display: flex; flex-direction: column; gap: 12px; } .mfa-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .mfa-card-head .ds-card-title { margin: 0; } .mfa-qr { display: block; width: 100%; max-width: 256px; height: auto; margin: 0 auto 16px; padding: 12px; background: #FFFFFF; border-radius: var(--radius-sm, 4px); } .secret-code { margin: 0 0 20px; padding: 10px 12px; border: 1px solid var(--ghost-border, rgba(194, 198, 214, 0.15)); border-radius: var(--radius-sm, 4px); background: var(--surface-dim, #111319); overflow-wrap: anywhere; text-align: center; }"
+    },
+    {
+      "name": "Tabela de Administração",
+      "kind": "table",
+      "refersTo": null,
+      "description": "Tabela de usuários com cabeçalho em caixa alta, badges de estado e rolagem horizontal no mobile.",
+      "html": "<div class=\"admin-table-wrap\"><table class=\"admin-table\"><thead><tr><th scope=\"col\">Nome</th><th scope=\"col\">MFA</th></tr></thead><tbody><tr><td>Ana Freitas</td><td><span class=\"ds-badge badge-mfa\">TOTP</span></td></tr></tbody></table></div>",
+      "css": ".admin-table-wrap { width: 100%; overflow-x: auto; } .admin-table { width: 100%; border-collapse: collapse; font-size: var(--text-body-sm, 0.8125rem); } .admin-table th, .admin-table td { padding: 10px 12px; border-bottom: 1px solid var(--ghost-border, rgba(194, 198, 214, 0.15)); text-align: left; vertical-align: middle; } .admin-table th { color: var(--on-surface-variant, #C2C6D6); font-size: var(--text-label-sm, 0.6875rem); font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; } .admin-table tbody tr:last-child td { border-bottom: none; } .badge-mfa { background: rgba(34, 211, 238, 0.15); color: var(--k-accent-teal, #22D3EE); }"
     }
   ],
   "narrative": {
-    "northStar": "A Base Serena",
-    "overview": "O sistema visual é uma base funcional e discreta para aplicações autenticadas. A interface some a favor da tarefa: superfícies claras, um único acento índigo, tipografia de sistema e espaçamento generoso. É o ponto de partida de um painel administrativo ou ferramenta interna, não uma declaração de marca. O layout é centrado e previsível (container de 1080 px), com cartões de raio suave sobre um fundo levemente acinzentado. O contraste entre superfície e fundo, aliado a uma sombra baixa e difusa, cria profundidade sem ornamento. O dark mode não inverte as cores mecanicamente: ele troca os tokens para um fundo azul-noite e um acento mais claro, preservando a mesma hierarquia. O sistema evita JavaScript, CDNs e frameworks de front-end. A interação vem de links, formulários e estados nativos do navegador; o acabamento vem dos tokens, não de efeitos.",
+    "northStar": "A Superfície Obsidiana",
+    "overview": "O Go Template é uma interface dark-only desenhada para trabalho denso: fundo obsidiana, superfícies em camadas tonais e um único acento azul que carrega ação, link, foco e seleção. A profundidade não vem de sombras pesadas — vem da diferença entre surface-dim, surface-container-low e surface-container-high, delimitada por bordas fantasma quase invisíveis.\n\nA tipografia é compacta e funcional: Inter em 13 px para o corpo, 11 px em caixa alta para rótulos e JetBrains Mono para código e dados. Os títulos apertam o espaçamento em -0.02em; os controles compartilham 36 px de altura. O resultado é uma interface escaneável, precisa e silenciosa, em que a marca aparece no gradiente azul do CTA e nos detalhes — não em ornamento.\n\nO sistema rejeita explicitamente o modo claro, o segundo acento interativo, raios acima de 6 px, pílulas em badges e texto claro sobre o gradiente. A fidelidade ao Cortex DS é o contrato: qualquer tela nova nasce dentro dessas leis.",
     "keyCharacteristics": [
-      "Um único acento índigo, usado em ações, links e destaques.",
-      "Superfícies brancas sobre fundo acinzentado, com borda fina e sombra baixa.",
-      "Tipografia de sistema, sem fontes externas.",
-      "Raios suaves (8/14/20 px) e nenhum ângulo decorativo.",
-      "Dark mode automático via prefers-color-scheme.",
-      "Movimento mínimo e desligável via prefers-reduced-motion."
+      "Dark only, com color-scheme: dark e nenhum seletor de tema.",
+      "Superfícies obsidiana em camadas tonais, sem sombra pesada em cartões.",
+      "Gradiente azul #ADC6FF → #4D8EFF com texto escuro e rótulo em caixa alta.",
+      "Corpo em Inter 13 px; rótulos em 11 px caixa alta; código em JetBrains Mono.",
+      "Raio máximo de 6 px; controles e badges em 4 px; avatar retangular.",
+      "Foco azul de 2 px, com offset em controles compactos e sem offset em campos.",
+      "Movimento sóbrio de 150–300 ms, sempre ease-out, com redução de movimento."
     ],
     "rules": [
       {
+        "name": "The Dark-Only Rule",
+        "body": "Não existe modo claro nem seletor de tema. O documento declara color-scheme: dark e todos os tokens vivem em :root.",
+        "section": "colors"
+      },
+      {
         "name": "The One Accent Rule",
-        "body": "O índigo é o único acento. Não introduza uma segunda cor de marca; cores fora da paleta só entram como semântica de estado (erro, sucesso) ou como conteúdo do adotante.",
+        "body": "O azul é o único acento interativo. Botões, links, foco, seleção e navegação ativa usam exclusivamente azul; violeta e turquesa são rótulos passivos, nunca controles.",
         "section": "colors"
       },
       {
-        "name": "The Contrast Pair Rule",
-        "body": "Cada cor de primeiro plano vem acompanhada do seu par de fundo (--text/--bg, --danger/--danger-soft). Ao rebrandar, troque os dois juntos e valide o contraste.",
+        "name": "The Gradient-Dark-Text Rule",
+        "body": "Texto sobre o gradiente é sempre --surface-container-lowest (#0C0E14), nunca --on-surface. Texto claro sobre o gradiente reprova no contraste.",
         "section": "colors"
       },
       {
-        "name": "The Native Stack Rule",
-        "body": "Use var(--font) para todo texto. Não adicione fontes externas, @font-face remoto ou CDN: a CSP e o build estático não as preveem.",
+        "name": "The Compact Type Rule",
+        "body": "O corpo é 13 px. Não aumente a escala para preencher espaço; aumente o respiro do layout.",
         "section": "typography"
       },
       {
-        "name": "The Hierarchy-Not-Weight Rule",
-        "body": "Diferencie níveis por tamanho, cor e espaçamento antes de recorrer a pesos extremos; o sistema usa no máximo 800.",
+        "name": "The Uppercase Label Rule",
+        "body": "Rótulos e badges usam 11 px, peso 500 e 0.05em de espaçamento em caixa alta. O texto acessível continua no casing natural no HTML; a transformação é visual.",
         "section": "typography"
       },
       {
-        "name": "The Border-First Rule",
-        "body": "Todo cartão tem borda de 1 px. A sombra complementa a borda; ela não substitui o contorno nem cria cartões flutuantes sem borda.",
+        "name": "The Tonal Depth Rule",
+        "body": "Cartões e painéis não usam sombra pesada. A hierarquia vem de surface-dim → surface-container-low → surface-container-high e da borda fantasma.",
         "section": "elevation"
+      },
+      {
+        "name": "The Six-Pixel Ceiling Rule",
+        "body": "Nenhum elemento retangular excede 6 px de raio. Badges e avatar não são pílulas nem círculos.",
+        "section": "shapes"
       }
     ],
     "dos": [
-      "Do usar var(--font) e os tokens de cor/raio em :root; eles são o contrato do sistema e a única fonte de verdade.",
-      "Do manter o contraste AA ao trocar tokens: valide texto principal, texto atenuado, botão primário e links no claro e no escuro.",
-      "Do garantir foco visível com :focus-visible e manter o .skip-link como primeiro elemento focável.",
-      "Do respeitar prefers-reduced-motion; toda transição nova deve continuar coberta pela regra global de redução.",
+      "Do usar os tokens de :root como contrato único: cores, raios, fontes, sombras, movimento e camadas.",
+      "Do manter o contraste AA: texto principal e secundário sobre --surface-dim/--surface-container-low, links e o CTA primário.",
+      "Do garantir foco visível: :focus-visible de 2 px em azul, --focus-ring em controles compactos e --focus-ring-tight sem offset em campos.",
+      "Do respeitar prefers-reduced-motion; toda transição nova continua coberta pela regra global de redução.",
       "Do preferir HTML semântico e os componentes existentes (card, form, btn, alert, flash, details, badge) antes de criar novos.",
-      "Do manter o dark mode completo: cada token claro precisa de um par escuro coerente dentro de @media (prefers-color-scheme: dark)."
+      "Do manter o dark only: html { color-scheme: dark } e <meta name=\"color-scheme\" content=\"dark\">.",
+      "Do manter o rótulo visual do CTA primário em caixa alta via CSS, preservando o texto acessível no HTML."
     ],
     "donts": [
-      "Don't adicionar JavaScript, CDN, framework de front-end ou fonte externa; a aplicação é SSR com CSP estrita e binário estático.",
-      "Don't introduzir uma segunda cor de marca; use o acento único e as cores semânticas.",
-      "Don't usar sombras fortes, brilhos, gradientes decorativos ou vidro (glassmorphism); a profundidade é baixa e a borda é obrigatória.",
-      "Don't redesenhar a estrutura do CSS ao rebrandar; troque os valores dos tokens, não as classes."
+      "Don't criar modo claro, seletor de tema ou media query de cor; o dark é fixo em :root.",
+      "Don't adicionar JavaScript, CDN, Tailwind, React, shadcn/ui ou framework de front-end; a aplicação é SSR com CSP estrita e binário estático.",
+      "Don't introduzir um segundo acento de marca ou usar violeta/turquesa em botões, links, foco, seleção ou navegação ativa.",
+      "Don't usar texto claro sobre o gradiente; o contraste só passa com --surface-container-lowest.",
+      "Don't ultrapassar 6 px de raio em elementos retangulares nem transformar avatar e badges em círculos/pílulas.",
+      "Don't usar sombras pesadas, vidro decorativo ou gradiente como ornamento; profundidade é tonal e sombra é para o que flutua.",
+      "Don't adicionar uma biblioteca de ícones; os SVGs existentes seguem stroke-width: 1.5."
     ]
   }
 }

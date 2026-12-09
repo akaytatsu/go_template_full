@@ -135,6 +135,86 @@ func TestCSRF_IssuesNewCookieWhenAbsent(t *testing.T) {
 	assert.NotEqual(t, tokenA, tokenB)
 }
 
+// O header X-CSRF-Token serve os endpoints WebAuthn que enviam JSON.
+func TestCSRF_AcceptsHeaderToken(t *testing.T) {
+	r := csrfRouter(t)
+	cookie, token := csrfPair(t, r)
+
+	req := httptest.NewRequestWithContext(
+		context.Background(),
+		http.MethodPost,
+		"/submit",
+		strings.NewReader(""),
+	)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-CSRF-Token", token)
+	req.AddCookie(cookie)
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+}
+
+func TestCSRFJSON_ForbiddenIsJSON(t *testing.T) {
+	renderer := newRenderer(t)
+
+	r := gin.New()
+	r.Use(middleware.CSRFJSON(renderer))
+	r.POST("/submit", func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
+
+	req := httptest.NewRequestWithContext(
+		context.Background(),
+		http.MethodPost,
+		"/submit",
+		strings.NewReader("{}"),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusForbidden, w.Code)
+	assert.Equal(t, "application/json; charset=utf-8", w.Header().Get("Content-Type"))
+	assert.JSONEq(t, `{"error":"Acesso negado."}`, w.Body.String())
+}
+
+func TestCSRFJSON_HeaderPasses(t *testing.T) {
+	renderer := newRenderer(t)
+
+	r := gin.New()
+	r.Use(middleware.CSRFJSON(renderer))
+	r.GET("/form", func(c *gin.Context) {
+		c.String(http.StatusOK, middleware.CSRFToken(c))
+	})
+	r.POST("/submit", func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
+
+	w := request(t, r, http.MethodGet, "/form")
+	cookie := findCookie(t, w, web.CSRFCookieName)
+	require.NotNil(t, cookie)
+	token := w.Body.String()
+	require.NotEmpty(t, token)
+
+	req := httptest.NewRequestWithContext(
+		context.Background(),
+		http.MethodPost,
+		"/submit",
+		strings.NewReader("{}"),
+	)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-CSRF-Token", token)
+	req.AddCookie(cookie)
+
+	w = httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+}
+
 // Cookie com formato inválido (adulterado) é substituído, não aceito.
 func TestCSRF_ReplacesMalformedCookie(t *testing.T) {
 	r := csrfRouter(t)

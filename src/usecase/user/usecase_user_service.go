@@ -3,6 +3,7 @@ package usecase_user
 import (
 	"app/entity"
 	"errors"
+	"strings"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -42,7 +43,10 @@ func (u *UseCaseUser) LoginUser(email string, password string) (*entity.EntityUs
 		return nil, err
 	}
 
-	if user == nil || !user.Active {
+	// Conta pendente só entra com a senha temporária gerada pelo admin. Sem
+	// ela, a senha aleatória descartada na criação nunca confere e a resposta
+	// segue indistinguível de credencial inválida.
+	if user == nil || !user.Active || (user.ActivationPending && !user.MustChangePassword) {
 		compareDummyPassword(password)
 
 		return nil, entity.ErrInvalidCredentials
@@ -93,6 +97,10 @@ func (u *UseCaseUser) Update(user *entity.EntityUser) error {
 	// que o Save zere o privilégio de um administrador.
 	user.IsAdmin = current.IsAdmin
 
+	// MFAEpoch só muda no reset de MFA. Como o repositório usa Save, preservar
+	// o valor atual evita reverter uma revogação concorrente.
+	user.MFAEpoch = current.MFAEpoch
+
 	if user.Password == "" {
 		user.Password = current.Password
 	} else if err := user.UpdatePassword(user.Password); err != nil {
@@ -102,8 +110,68 @@ func (u *UseCaseUser) Update(user *entity.EntityUser) error {
 	return u.repo.UpdateUser(user)
 }
 
+// AdminUpdate aplica a edição feita por um administrador. Diferente de Update,
+// permite alterar papel e status. A proteção para não remover o próprio acesso
+// fica no handler, que é quem conhece o administrador da requisição.
+func (u *UseCaseUser) AdminUpdate(id int, name, email string, isAdmin, active bool) error {
+	current, err := u.repo.GetByID(id)
+	if err != nil {
+		return err
+	}
+
+	if current == nil {
+		return gorm.ErrRecordNotFound
+	}
+
+	updated := *current
+	updated.Name = strings.TrimSpace(name)
+	updated.Email = strings.TrimSpace(email)
+	updated.IsAdmin = isAdmin
+	updated.Active = active
+
+	if err := updated.Validate(); err != nil {
+		return err
+	}
+
+	return u.repo.UpdateUser(&updated)
+}
+
 func (u *UseCaseUser) Delete(user *entity.EntityUser) error {
 	return u.repo.DeleteUser(user)
+}
+
+// GenerateTemporaryPassword troca a senha do usuário por uma senha aleatória e
+// incrementa o MFAEpoch, revogando sessões e tokens pendentes emitidos antes.
+// O hash é gravado; o texto puro só existe na resposta exibida ao administrador.
+func (u *UseCaseUser) GenerateTemporaryPassword(id int) (string, error) {
+	user, err := u.repo.GetByID(id)
+	if err != nil {
+		return "", err
+	}
+
+	if user == nil {
+		return "", gorm.ErrRecordNotFound
+	}
+
+	password, err := entity.NewTemporaryPassword()
+	if err != nil {
+		return "", err
+	}
+
+	if err := user.UpdatePassword(password); err != nil {
+		return "", err
+	}
+
+	// A senha é conhecida pelo admin; o primeiro login com ela precisa passar
+	// pela troca obrigatória antes do MFA.
+	user.MustChangePassword = true
+	user.MFAEpoch++
+
+	if err := u.repo.UpdateUser(user); err != nil {
+		return "", err
+	}
+
+	return password, nil
 }
 
 func (u *UseCaseUser) GetUserByToken(token string) (*entity.EntityUser, error) {
@@ -121,9 +189,17 @@ func (u *UseCaseUser) GetUserByToken(token string) (*entity.EntityUser, error) {
 		return nil, gorm.ErrRecordNotFound
 	}
 
-	if !user.Active {
+	if !user.Active || user.ActivationPending {
 		return nil, entity.ErrInactiveUser
 	}
+
+	// Um reset de MFA incrementa o epoch no banco; tokens emitidos antes (de
+	// sessão ou pendentes) deixam de valer sem store server-side.
+	if claims.MFAEpoch != user.MFAEpoch {
+		return nil, entity.ErrInvalidToken
+	}
+
+	user.MFAVerified = claims.MFAVerified
 
 	return user, nil
 }
@@ -162,6 +238,10 @@ func (u *UseCaseUser) GetUsers(filters entity.EntityUserFilters) (users []entity
 
 func (u *UseCaseUser) GetUser(id int) (user *entity.EntityUser, err error) {
 	return u.repo.GetUser(id)
+}
+
+func (u *UseCaseUser) GetUserStats() (entity.EntityUserStats, error) {
+	return u.repo.GetUserStats()
 }
 
 func JWTTokenGenerator(u entity.EntityUser) (string, error) {

@@ -1,0 +1,149 @@
+{{define "content"}}
+{{with .MFA}}
+<section class="security-console{{if .Pending}} is-pending{{end}}">
+  {{if not .Pending}}
+  <aside class="access-rail" aria-label="Estado da proteção">
+    <p class="access-rail-label">Proteção</p>
+
+    <ul class="access-steps">
+      <li class="access-step is-done">
+        <span class="access-step-mark" aria-hidden="true">{{template "icon-check"}}</span>
+        <span class="access-step-copy">
+          <span class="access-step-title">Senha</span>
+          <span class="access-step-meta">Definida</span>
+        </span>
+      </li>
+      <li class="access-step {{if eq .ActiveFactorCount 2}}is-done{{else}}is-current{{end}}">
+        <span class="access-step-mark" aria-hidden="true">{{if eq .ActiveFactorCount 2}}{{template "icon-check"}}{{end}}</span>
+        <span class="access-step-copy">
+          <span class="access-step-title">Segundo fator</span>
+          <span class="access-step-meta">
+            {{if eq .ActiveFactorCount 0}}Nenhum ativo{{else}}{{.ActiveFactorCount}} de 2 ativos{{end}}
+          </span>
+        </span>
+      </li>
+      <li class="access-step is-done">
+        <span class="access-step-mark" aria-hidden="true">{{template "icon-check"}}</span>
+        <span class="access-step-copy">
+          <span class="access-step-title">Sessão</span>
+          <span class="access-step-meta">Verificada</span>
+        </span>
+      </li>
+    </ul>
+  </aside>
+  {{end}}
+
+  <div class="security-main">
+    <header class="security-head">
+      <h1 class="security-title">
+        {{if .Pending}}Falta um passo para entrar.
+        {{else if eq .ActiveFactorCount 0}}Sua conta ainda depende só da senha.
+        {{else}}Sua conta está protegida.{{end}}
+      </h1>
+      <p class="security-lede">
+        {{if .Pending}}
+        A senha sozinha não abre o painel. Ative um segundo fator agora e o acesso
+        é liberado na sequência — leva menos de um minuto.
+        {{else if eq .ActiveFactorCount 0}}
+        {{.UserName}}, sua conta hoje depende só da senha. Ative um fator para
+        proteger o painel.
+        {{else if eq .ActiveFactorCount 1}}
+        {{.UserName}}, {{.ActiveFactorCount}} de 2 métodos ativos. Adicione o outro
+        para não depender de um único dispositivo.
+        {{else}}
+        {{.UserName}}, os dois métodos estão ativos. O próximo login pede um deles
+        depois da senha.
+        {{end}}
+      </p>
+    </header>
+
+    <div class="factor-panels">
+      <article class="factor-panel{{if not .TOTPConfirmed}} is-primary{{end}}">
+        <div class="factor-panel-head">
+          <span class="factor-panel-icon" aria-hidden="true">{{template "icon-smartphone"}}</span>
+          <div class="factor-panel-copy">
+            <div class="factor-panel-title-row">
+              <h2 class="factor-panel-title">Aplicativo autenticador</h2>
+              {{if .TOTPConfirmed}}
+              <span class="factor-state is-active"><span class="factor-state-mark" aria-hidden="true"></span>Ativado</span>
+              {{else}}
+              <span class="factor-state"><span class="factor-state-mark" aria-hidden="true"></span>Inativo</span>
+              {{end}}
+            </div>
+            <p class="factor-panel-text">
+              Gere códigos de seis dígitos no celular, mesmo sem internet.
+            </p>
+          </div>
+        </div>
+        <div class="factor-panel-foot">
+          <span class="factor-panel-meta">
+            {{if .TOTPConfirmed}}Códigos de seis dígitos · troca exige reset do administrador{{else}}1Password · Google Authenticator · Authy{{end}}
+          </span>
+          {{if not .TOTPConfirmed}}
+          <a class="btn btn-primary" href="/mfa/totp/setup">Configurar aplicativo</a>
+          {{end}}
+        </div>
+      </article>
+
+      <article class="factor-panel{{if and .TOTPConfirmed (eq .WebAuthnCount 0)}} is-primary{{end}}"
+               data-webauthn-error-scope>
+        <div class="factor-panel-head">
+          <span class="factor-panel-icon" aria-hidden="true">{{template "icon-fingerprint"}}</span>
+          <div class="factor-panel-copy">
+            <div class="factor-panel-title-row">
+              <h2 class="factor-panel-title">WebAuthn / digital</h2>
+              {{if gt .WebAuthnCount 0}}
+              <span class="factor-state is-active"><span class="factor-state-mark" aria-hidden="true"></span>Ativado</span>
+              {{else}}
+              <span class="factor-state"><span class="factor-state-mark" aria-hidden="true"></span>Inativo</span>
+              {{end}}
+            </div>
+            <p class="factor-panel-text">
+              Use o Touch ID do Mac ou uma chave de segurança. Também funciona como
+              login rápido, sem senha.
+            </p>
+          </div>
+        </div>
+        <div class="factor-panel-foot">
+          <span class="factor-panel-meta">
+            {{if gt .WebAuthnCount 0}}
+              {{if eq .WebAuthnCount 1}}1 credencial cadastrada{{else}}{{.WebAuthnCount}} credenciais cadastradas{{end}}
+            {{else}}
+              Touch ID · Chave física
+            {{end}}
+          </span>
+          <button type="button"
+                  class="btn {{if and .TOTPConfirmed (eq .WebAuthnCount 0)}}btn-primary{{else}}btn-secondary{{end}}"
+                  data-webauthn-flow="register"
+                  data-begin-url="/mfa/webauthn/register/begin"
+                  data-finish-url="/mfa/webauthn/register/finish"
+                  data-next="{{.Next}}">
+            {{if gt .WebAuthnCount 0}}Adicionar credencial{{else}}Ativar WebAuthn{{end}}
+          </button>
+        </div>
+        <div class="alert alert-error factor-panel-error" role="alert" data-webauthn-error hidden></div>
+      </article>
+    </div>
+
+    <p class="security-note">
+      {{if .Pending}}
+      Qualquer fator ativo conclui o login. O outro método pode ser adicionado
+      depois, em Segurança.
+      {{else if eq .ActiveFactorCount 0}}
+      Ative um fator para proteger a conta; o outro pode ser adicionado depois.
+      {{else if eq .ActiveFactorCount 1}}
+      Um fator ativo já protege a conta. O segundo evita depender de um único
+      dispositivo.
+      {{else}}
+      Tudo configurado. Se você perder o dispositivo, o reset de MFA é feito por
+      um administrador — não há códigos de recuperação.
+      {{end}}
+    </p>
+
+    {{if .Pending}}
+    <p class="security-session-note">Sessão pendente · expira em 5 minutos</p>
+    {{end}}
+  </div>
+</section>
+{{end}}
+{{end}}

@@ -40,6 +40,20 @@ func (m *MockIUsecaseUser) EXPECT() *MockIUsecaseUserMockRecorder {
 	return m.recorder
 }
 
+// AdminUpdate mocks base method.
+func (m *MockIUsecaseUser) AdminUpdate(id int, name, email string, isAdmin, active bool) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AdminUpdate", id, name, email, isAdmin, active)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AdminUpdate indicates an expected call of AdminUpdate.
+func (mr *MockIUsecaseUserMockRecorder) AdminUpdate(id, name, email, isAdmin, active any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AdminUpdate", reflect.TypeOf((*MockIUsecaseUser)(nil).AdminUpdate), id, name, email, isAdmin, active)
+}
+
 // Create mocks base method.
 func (m *MockIUsecaseUser) Create(user *entity.EntityUser) error {
 	m.ctrl.T.Helper()
@@ -66,6 +80,21 @@ func (m *MockIUsecaseUser) Delete(user *entity.EntityUser) error {
 func (mr *MockIUsecaseUserMockRecorder) Delete(user any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockIUsecaseUser)(nil).Delete), user)
+}
+
+// GenerateTemporaryPassword mocks base method.
+func (m *MockIUsecaseUser) GenerateTemporaryPassword(id int) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GenerateTemporaryPassword", id)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GenerateTemporaryPassword indicates an expected call of GenerateTemporaryPassword.
+func (mr *MockIUsecaseUserMockRecorder) GenerateTemporaryPassword(id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateTemporaryPassword", reflect.TypeOf((*MockIUsecaseUser)(nil).GenerateTemporaryPassword), id)
 }
 
 // GetUser mocks base method.
@@ -96,6 +125,21 @@ func (m *MockIUsecaseUser) GetUserByToken(token string) (*entity.EntityUser, err
 func (mr *MockIUsecaseUserMockRecorder) GetUserByToken(token any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByToken", reflect.TypeOf((*MockIUsecaseUser)(nil).GetUserByToken), token)
+}
+
+// GetUserStats mocks base method.
+func (m *MockIUsecaseUser) GetUserStats() (entity.EntityUserStats, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserStats")
+	ret0, _ := ret[0].(entity.EntityUserStats)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserStats indicates an expected call of GetUserStats.
+func (mr *MockIUsecaseUserMockRecorder) GetUserStats() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserStats", reflect.TypeOf((*MockIUsecaseUser)(nil).GetUserStats))
 }
 
 // GetUsers mocks base method.

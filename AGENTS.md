@@ -4,9 +4,12 @@
 
 Este é um template de **aplicação web full-stack em Go**: o mesmo binário expõe
 o back-end e renderiza o front-end no servidor com `html/template`. Não há API
-JSON: todas as respostas são páginas HTML. A persistência é PostgreSQL (GORM),
-a autenticação é feita com JWT num cookie `HttpOnly` e os formulários são
-protegidos por CSRF.
+JSON: todas as respostas são páginas HTML. A única exceção são os endpoints
+`/webauthn/*` e `/mfa/webauthn/*`, que falam JSON porque a API
+`navigator.credentials` é assíncrona e não tem equivalente em formulário HTML.
+A persistência é PostgreSQL (GORM), a autenticação é feita com JWT num cookie
+`HttpOnly`, os formulários são protegidos por CSRF e o acesso exige segundo
+fator (TOTP ou WebAuthn).
 
 O projeto segue os princípios da Clean Architecture: `entity` (domínio),
 `usecase` (regras de negócio), `infrastructure` (banco/repositórios) e `api`
@@ -51,12 +54,38 @@ golangci-lint/gofumpt instalados no host.
 | Método | Rota | Comportamento |
 |---|---|---|
 | GET | `/health` | `200 text/plain` com corpo `ok`. Fora de autenticação/CSRF; usado pelo `HEALTHCHECK`. |
-| GET | `/static/*filepath` | CSS/SVG embutidos, `Cache-Control: public, max-age=3600`. |
+| GET/HEAD | `/static/{hash}/*filepath` | CSS/JS/fontes/SVG embutidos; hash de conteúdo do build e `Cache-Control: public, max-age=31536000, immutable`. Hash antigo com arquivo existente → `302` para o hash atual; inválido → `404` em texto puro. |
 | GET | `/` | Autenticado → `303 /dashboard`; anônimo → `303 /login`. |
 | GET | `/login` | Formulário de login (ou redirect se já autenticado). |
-| POST | `/login` | Autentica, grava o cookie de sessão e redireciona. |
-| GET | `/dashboard` | Painel autenticado (perfil + sessão). |
-| POST | `/logout` | Limpa cookies, grava flash e volta ao login. |
+| POST | `/login` | Valida a senha, grava o token pendente (`mfa`, 5 min) e vai ao setup ou à verificação. **Nunca** emite sessão. Com senha temporária, vai a `/password/change`. |
+| GET | `/activate?token=...` | Valida o convite **sem consumir**; formulário para definir a senha. Token inválido/expirado → estado de link inválido. |
+| POST | `/activate` | Consome o token (campo oculto), define a senha, ativa a conta e emite token pendente de MFA. |
+| GET | `/reset-password?token=...` | Valida o link de redefinição **sem consumir**. |
+| POST | `/reset-password` | Consome o token, troca a senha, incrementa o `MFAEpoch` e volta ao login com flash. |
+| GET/POST | `/password/change` | Troca obrigatória antes do MFA no primeiro login com senha temporária. |
+| GET | `/mfa/setup` | Cadastro de TOTP/WebAuthn (pendente ou sessão verificada). |
+| GET | `/mfa/verify` | Segundo fator por TOTP ou WebAuthn. |
+| GET | `/mfa/totp/setup` | QR e segredo manual do TOTP pendente. |
+| GET | `/mfa/totp/qr` | PNG do QR (`no-store`). |
+| POST | `/mfa/totp/confirm` | Confirma o primeiro código e emite a sessão. |
+| POST | `/mfa/verify/totp` | Verifica o TOTP no segundo fator. |
+| POST | `/webauthn/login/begin` \| `/finish` | Login sem senha por passkey descobrível (JSON). |
+| POST | `/mfa/webauthn/verify/begin` \| `/finish` | WebAuthn como segundo fator (JSON). |
+| POST | `/mfa/webauthn/register/begin` \| `/finish` | Cadastro de credencial WebAuthn (JSON). |
+| GET | `/dashboard` | Painel autenticado, exige `mfa_verified=true`. |
+| GET | `/admin/users` | Lista usuários com busca, filtro de status e MFA (admin). |
+| GET | `/admin/users/new` | Formulário de criação de usuário (admin). |
+| POST | `/admin/users` | Cria o usuário com a senha inicial informada (admin). |
+| GET | `/admin/users/:id` | Console do usuário com as ações administrativas (admin). |
+| GET/POST | `/admin/users/:id/edit` | Edição de nome, e-mail, papel e status (admin). |
+| GET/POST | `/admin/users/:id/deactivate` | Confirmação e desativação da conta (admin). |
+| POST | `/admin/users/:id/activate` | Reativa a conta (admin). |
+| GET/POST | `/admin/users/:id/delete` | Confirmação e exclusão, incluindo os fatores de MFA (admin). |
+| GET/POST | `/admin/users/:id/password` | Confirmação e geração de senha temporária exibida uma única vez; força a troca no primeiro login (admin). |
+| GET/POST | `/admin/users/:id/password-email` | Confirmação e envio do link de redefinição por e-mail, válido por 1 h (admin). |
+| POST | `/admin/users/:id/activation/resend` | Reenvia o convite de ativação de uma conta pendente (admin). |
+| GET/POST | `/admin/users/:id/mfa/reset` | Confirmação e reset de MFA (admin). |
+| POST | `/logout` | Limpa cookies (`session`, `mfa`, `wa_session`, `csrf`), grava flash e volta ao login. |
 | — | demais | `404`/`405` com página HTML. |
 
 ## Arquitetura
@@ -65,22 +94,31 @@ golangci-lint/gofumpt instalados no host.
 src/
 ├── main.go                     # config → validate → db → migrations → seed → servidor
 ├── api/
-│   ├── api.go                  # NewRouter, StartWebServer, Healthcheck, static, 404/405
-│   ├── handlers/               # handlers_auth.go, handlers_dashboard.go
-│   └── middleware/             # auth (LoadUser/RequireAuth), csrf.go, headers.go, login_limiter.go
-├── entity/                     # EntityUser, validadores, JWT
-├── usecase/user/               # regras de negócio (login, CRUD interno)
+│   ├── api.go                  # NewRouter, StartWebServer, Healthcheck, 404/405
+│   ├── static.go               # /static/{hash}/*filepath: hash, cache, MIME, 302/404
+│   ├── handlers/               # handlers_auth.go, handlers_account.go, handlers_dashboard.go, handlers_mfa.go, handlers_admin.go
+│   └── middleware/             # auth (LoadUser/RequireAuth), csrf.go, headers.go, login_limiter.go, mfa.go
+├── entity/                     # EntityUser, EntityUserActionToken, EntityUserTOTP, EntityWebAuthnCredential, JWT
+├── usecase/user/               # regras de negócio (login, CRUD interno, senha temporária)
+├── usecase/account/            # convite, redefinição e troca obrigatória (tokens de ação)
+├── usecase/mfa/                # TOTP + WebAuthn, cifra dos segredos, verificação
 ├── infrastructure/
+│   ├── mailer/                 # SMTP (net/smtp) e notifier dos e-mails transacionais
 │   ├── postgres/               # conexão e migrations
-│   ├── repository/             # implementação do repositório
+│   ├── repository/             # implementação do repositório e dos tokens de ação
 │   └── bootstrap/seed.go       # seed idempotente do admin inicial
 ├── web/
 │   ├── embed.go                # //go:embed de templates e static
-│   ├── render.go               # Renderer, PageData, UserView, SafeNext
-│   ├── cookies.go, flash.go    # cookies de sessão/CSRF/flash
-│   ├── templates/              # layouts, partials e pages
-│   └── static/                 # css/app.css, favicon.svg
+│   ├── assets.go               # hash de conteúdo de static + func asset
+│   ├── build.go                # BuildView: versão/hora no rodapé logado
+│   ├── render.go               # Renderer, PageData, UserView, MFAView, SafeNext
+│   ├── email.go                # EmailRenderer e EmailView (HTML + texto puro)
+│   ├── cookies.go, flash.go    # cookies de sessão/CSRF/flash/mfa/wa_session
+│   ├── webauthn_session.go     # cookie assinado do desafio WebAuthn
+│   ├── templates/              # layouts, partials, pages e emails
+│   └── static/                 # css/app.css, js/webauthn.js, js/local-time.js, favicon.svg
 ├── config/                     # env + validação
+├── pkg/buildinfo/              # versão e hora do build (ldflags + fallback VCS)
 ├── pkg/logger/                 # logging estruturado do GORM
 ├── cron/                       # agendador reservado (sem jobs)
 ├── mocks/                      # mocks gerados (go.uber.org/mock)
@@ -90,16 +128,33 @@ src/
 ## Sistema de templates
 
 - **Engine:** `html/template` da stdlib, com autoescape. Sem framework de
-  front-end, sem CDN e sem JavaScript.
-- **Embutido:** `//go:embed templates/layouts templates/partials templates/pages static`.
+  front-end e sem CDN. Há dois scripts same-origin com `defer`, sem inline:
+  `static/js/webauthn.js` (cerimônias `navigator.credentials`) e
+  `static/js/local-time.js` (converte a hora do build para o fuso do
+  navegador). A CSP `script-src 'self'` os permite.
+- **Embutido:** `//go:embed templates/layouts templates/partials templates/pages templates/emails static`.
   `layouts/base.html` define `base`; os partials definem `head`, `header`,
   `flash` e `footer`; cada página define `content`.
+- **E-mails:** `templates/emails/` tem `base.html` (layout de tabela, CSS
+  inline, 600 px), `activation.html`/`password_reset.html` e as versões
+  `.txt`. `web.EmailRenderer` executa `email_base` + `email_content` e usa
+  `text/template` para o texto puro.
+- **Assets:** servidos em `/static/{hash}/<arquivo>`. O hash (16 hex) é um
+  SHA-256 do conteúdo embutido, calculado no boot; templates usam
+  `{{asset "css/app.css"}}` e a URL canônica recebe cache imutável de 1 ano.
+  Nenhum passo de build/CI é necessário.
 - **Renderização:** `Renderer.Render` executa a página num buffer antes de
   escrever status/corpo. Erro de template vira página `500` estática (detalhe só
   no log). `Cache-Control: no-store` em HTML.
 - **Dados:** templates recebem `web.UserView` (sem o hash bcrypt), nunca a
   entidade.
-- **Funções:** `formatDate`, `formatDateTime`, `year`, `initials`, `isZeroTime`.
+- **Build no rodapé:** `Renderer.Render` injeta `PageData.Build` apenas quando
+  `User != nil` (área logada). Em dev o rodapé mostra `dev`; em produção mostra
+  a versão (SHA de 8 caracteres) e a hora do build, convertida para o fuso do
+  navegador por `local-time.js`. Sem JavaScript, a hora permanece em UTC.
+  Login, MFA pendente e páginas de erro não exibem o bloco.
+- **Funções:** `formatDate`, `formatDateTime`, `year`, `initials`, `isZeroTime`,
+  `asset`.
 
 ### Adicionando uma página
 
@@ -119,13 +174,14 @@ src/
 | db | postgres:16-trixie | 5432 |
 | mail | axllent/mailpit:v1.31.1 | 8025 (UI), 1025 (SMTP) |
 
-`mail`/`EMAIL_*` ficam reservados para fluxos futuros.
+O `mail` recebe os e-mails de ativação e redefinição no desenvolvimento; a
+aplicação lê `EMAIL_*` e envia SMTP para ele.
 
 ## Ferramentas de desenvolvimento
 
 | Ferramenta | Versão | Uso |
 |---|---|---|
-| air | v1.67.4 | Hot reload (observa go/html/css/svg) |
+| air | v1.67.4 | Hot reload (observa go/html/css/js/svg/woff2/txt) |
 | dlv | v1.27.2 | Debugger |
 | gotestsum | v1.13.0 | Runner de testes |
 | mockgen | v0.6.0 | Geração de mocks |
@@ -216,7 +272,24 @@ key). Ele é **versionado no repositório** para que qualquer clone tenha
 - `POSTGRES_*` (incluindo `POSTGRES_SSLMODE`/`POSTGRES_SSLROOTCERT`).
 - `JWT_SECRET_KEY` (≥ 32 caracteres; placeholders são rejeitados em produção).
 - `DEFAULT_ADMIN_NAME`, `DEFAULT_ADMIN_MAIL`, `DEFAULT_ADMIN_PASSWORD`.
-- `EMAIL_*` (reservado).
+- `MFA_ENCRYPTION_KEY` (cifra dos segredos TOTP; em dev deriva de
+  `JWT_SECRET_KEY`; obrigatória e ≥ 32 caracteres em produção).
+- `MFA_TOTP_ISSUER` (padrão: `APP_NAME`).
+- `WEBAUTHN_RP_ID` (domínio apenas; padrão `localhost` em dev; obrigatório em
+  produção).
+- `WEBAUTHN_RP_DISPLAY_NAME` (padrão: `APP_NAME`).
+- `WEBAUTHN_RP_ORIGINS` (origens exatas separadas por vírgula; padrão
+  `http://localhost:8080` em dev; obrigatórias e HTTPS em produção).
+- `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_PORT`
+  (padrão 587 com TLS/25 sem), `EMAIL_USE_TLS` (STARTTLS), `EMAIL_FROM`.
+  Em produção: host, remetente e STARTTLS obrigatórios; usuário e senha
+  precisam ser definidos juntos.
+- `APP_BASE_URL` (origem pública dos links de e-mail; sem caminho/query; HTTPS
+  em produção; vazio = primeira origem de `WEBAUTHN_RP_ORIGINS`).
+
+`localhost` sobre HTTP é contexto seguro para WebAuthn; `127.0.0.1` ou um IP de
+LAN não funcionam como RP ID. Trocar `MFA_ENCRYPTION_KEY` invalida os segredos
+TOTP existentes; a recuperação é o reset pelo administrador.
 
 `IsProduction()` = `IS_RELEASE` verdadeiro ou `ENV=prod`. Ele controla modo do
 Gin, cookie `Secure`, HSTS, validação de segredos e `sslmode` do Postgres.
@@ -231,8 +304,38 @@ Gin, cookie `Secure`, HSTS, validação de segredos e `sslmode` do Postgres.
 - **Headers:** CSP estrita, `nosniff`, `X-Frame-Options: DENY`,
   `Referrer-Policy: no-referrer`, `Permissions-Policy`, COOP e HSTS em
   produção/TLS.
-- **Rate limit:** 10 tentativas/minuto por IP no login, com mapa limitado a
-  10.000 entradas. Múltiplas réplicas exigem limitador compartilhado.
+- **MFA obrigatório:** a senha emite apenas um JWT pendente `typ=mfa` (5 min) no
+  cookie `mfa`; nenhuma sessão de painel existe antes do segundo fator.
+  `RequireMFAVerified` bloqueia `/dashboard` e `/admin`.
+- **Fatores:** TOTP (segredo `otpauth://` cifrado com AES-256-GCM, AAD com o
+  user ID, janela ±1 período, anti-replay por contador) e WebAuthn
+  (`UserVerification=required`, resident key, exclusões explícitas, checagem de
+  `CloneWarning`, atualização condicional do sign count).
+- **Revogação:** `MFAEpoch` é incrementado no reset; sessões e tokens pendentes
+  emitidos antes passam a ser rejeitados.
+- **Reset:** apenas admin, via POST + CSRF + página de confirmação, com log de
+  auditoria (`admin_id`/`target_id`) sem segredos. Não há códigos de recuperação
+  de MFA.
+- **Links de conta:** ativação (24 h) e redefinição (1 h) usam 32 bytes de
+  `crypto/rand`, guardados apenas como SHA-256 em `user_action_tokens`, com
+  propósito explícito, uso único e consumo transacional. O GET valida sem
+  consumir; o token viaja no campo oculto do POST, nunca na URL. Os tokens são
+  invalidados na troca de senha, desativação, troca de e-mail e exclusão, e o
+  reenvio tem cooldown de 60 s. `/activate` e `/reset-password` ficam fora do
+  access log do Gin para não registrar o token.
+- **Troca obrigatória:** a senha temporária marca `MustChangePassword`; o login
+  emite um token pendente com a claim `PasswordChangeRequired` e vai a
+  `/password/change` antes do MFA. `RequireMFAStage` recusa esse token.
+- **Administração de usuários:** criação, edição, desativação, exclusão, senha
+  temporária, link de redefinição e reenvio de convite seguem POST + CSRF; as
+  ações destrutivas passam por confirmação. A senha temporária é renderizada
+  diretamente na resposta (`no-store`), sem cookie, flash ou redirect. A
+  criação sempre dispara o convite e não recebe senha inicial. O próprio
+  administrador não pode executar ações de segurança, status ou exclusão sobre a
+  própria conta, nem enviar link/convite para ela.
+- **Rate limit:** 10 tentativas/minuto por IP no login e no TOTP; 20/minuto nos
+  endpoints WebAuthn. Mapa limitado a 10.000 entradas. Múltiplas réplicas exigem
+  limitador compartilhado.
 - **Proxies:** `SetTrustedProxies(nil)` por padrão. Configure
   `TRUSTED_PROXIES` para usar `X-Forwarded-For`.
 - **Open redirect:** `web.SafeNext` só aceita caminhos internos.
@@ -247,13 +350,48 @@ Gin, cookie `Secure`, HSTS, validação de segredos e `sslmode` do Postgres.
 - **TLS:** terminado no proxy reverso. O binário serve HTTP; em produção os
   cookies usam `Secure` e o HSTS é enviado.
 
+### Limitações conhecidas de MFA
+
+- Se o único administrador perder o MFA, não há recuperação pelo app (o reset
+  exige um admin autenticado e não há códigos de recuperação). O break-glass é
+  manual no banco: apagar as linhas de `user_totp` e `webauthn_credentials` do
+  usuário e incrementar `entity_users.mfa_epoch`.
+- O desafio WebAuthn vive num cookie por instância; duas abas no mesmo fluxo
+  invalidam o desafio da primeira (basta recomeçar).
+- A página de admin lista, cria, edita, desativa, reativa, exclui e redefine
+  senha/MFA. O administrador não pode desativar, excluir, rebaixar, resetar o
+  MFA nem gerar senha temporária para a própria conta; para ajustar os próprios
+  fatores, usa o painel.
+- A senha temporária é gerada com `crypto/rand` (16 caracteres base64url),
+  gravada como bcrypt e exibida uma única vez numa página `no-store`. A geração
+  incrementa o `MFAEpoch`, encerrando as sessões ativas do alvo.
+- Rate limiter em memória e por réplica, como o login.
+
 ## Build
 
 - `CGO_ENABLED=0`, build estático:
   `go build -trimpath -tags netgo,osusergo -ldflags="-s -w"`.
+- **Versão e hora do build:** injetadas no link com
+  `-X app/pkg/buildinfo.Version=<sha8>` e
+  `-X app/pkg/buildinfo.BuildTime=<RFC3339 UTC>` e exibidas no rodapé da área
+  logada. O `Makefile` define `BUILD_VERSION` e `BUILD_TIME` (sobrescrevíveis
+  pelo ambiente), o `docker-compose.yml` os repassa como build args e
+  `make build-prod` constrói a imagem de produção. Como o contexto Docker é
+  `./src` e não inclui `.git`, dentro da imagem não há fallback VCS; builds
+  feitos no host usam `vcs.revision`/`vcs.time` quando os `-X` estão vazios.
 - Imagem final: `gcr.io/distroless/static-debian13:nonroot`.
 - `HEALTHCHECK` chama `app_bin -healthcheck` (a imagem não tem shell).
 - `GOWORK=off` nos builds Docker.
+
+### SteerAI CD (quando existir)
+
+Este template não tem CI/CD. Quando um **SteerAI CD** for criado, ele passa a
+ser o responsável por informar `BUILD_VERSION` (SHA curto de 8 caracteres) e
+`BUILD_TIME` (RFC3339 em UTC) à imagem, via build args ou `-ldflags -X`, usando
+os metadados do commit/build do pipeline — nunca dados de entrada do usuário.
+Os valores calculados pelo `Makefile` são apenas o placeholder local e devem
+ser sobrescritos pelo pipeline. Não remova a exibição do rodapé nem troque a
+origem dos dados sem atualizar esta seção.
 
 ## Testes
 
@@ -262,4 +400,5 @@ cd src && go test ./... -count=1
 ```
 
 Os testes usam `httptest` + mocks (`go.uber.org/mock`) e `embed.FS`; não exigem
-Docker nem banco real.
+Docker nem banco real. O mailer é testado contra um servidor SMTP falso em
+`127.0.0.1`, e os templates de e-mail são renderizados por `web.EmailRenderer`.

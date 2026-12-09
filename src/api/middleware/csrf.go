@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -60,8 +61,8 @@ func validCSRFCookieValue(value string) bool {
 }
 
 // CSRF aplica o padrão double-submit com HMAC: em métodos seguros garante o
-// cookie e expõe o token no contexto; em métodos inseguros compara o campo
-// `_csrf` com o HMAC do cookie em tempo constante.
+// cookie e expõe o token no contexto; em métodos inseguros compara o header
+// `X-CSRF-Token` (ou o campo `_csrf`) com o HMAC do cookie em tempo constante.
 func CSRF(renderer *web.Renderer) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if isSafeMethod(c.Request.Method) {
@@ -70,20 +71,63 @@ func CSRF(renderer *web.Renderer) gin.HandlerFunc {
 			return
 		}
 
-		cookieValue, err := c.Cookie(web.CSRFCookieName)
-		submitted := c.PostForm("_csrf")
-
-		if err != nil || cookieValue == "" || submitted == "" ||
-			!hmac.Equal([]byte(submitted), []byte(csrfTokenFor(cookieValue))) {
+		if !checkCSRF(c) {
 			renderer.RenderError(c.Writer, http.StatusForbidden)
 			c.Abort()
 
 			return
 		}
 
-		c.Set(ContextCSRFTokenKey, submitted)
 		c.Next()
 	}
+}
+
+// CSRFJSON é a variante para os endpoints WebAuthn: a falha vira JSON genérico
+// em vez da página HTML.
+func CSRFJSON(_ *web.Renderer) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if isSafeMethod(c.Request.Method) {
+			handleSafeRequest(c)
+
+			return
+		}
+
+		if !checkCSRF(c) {
+			writeJSONError(c, http.StatusForbidden, "Acesso negado.")
+			c.Abort()
+
+			return
+		}
+
+		c.Next()
+	}
+}
+
+// checkCSRF valida o par cookie/token e expõe o token no contexto.
+func checkCSRF(c *gin.Context) bool {
+	cookieValue, err := c.Cookie(web.CSRFCookieName)
+	if err != nil || cookieValue == "" {
+		return false
+	}
+
+	submitted := strings.TrimSpace(c.GetHeader("X-CSRF-Token"))
+	if submitted == "" {
+		submitted = c.PostForm("_csrf")
+	}
+
+	if submitted == "" || !hmac.Equal([]byte(submitted), []byte(csrfTokenFor(cookieValue))) {
+		return false
+	}
+
+	c.Set(ContextCSRFTokenKey, submitted)
+
+	return true
+}
+
+// writeJSONError responde JSON sem cache. Detalhe interno nunca vai ao cliente.
+func writeJSONError(c *gin.Context, status int, message string) {
+	c.Header("Cache-Control", "no-store")
+	c.AbortWithStatusJSON(status, gin.H{"error": message})
 }
 
 // handleSafeRequest emite o cookie (se necessário) e disponibiliza o token.

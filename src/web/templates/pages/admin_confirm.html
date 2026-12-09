@@ -1,0 +1,61 @@
+{{define "content"}}
+{{with .AdminConfirm}}
+<section class="admin-page">
+  <div class="confirm-layout">
+    <div class="confirm-column">
+      <nav class="breadcrumb" aria-label="Trilha de navegação">
+        <a href="/admin/users">Usuários</a>
+        {{template "icon-chevron-right"}}
+        <a href="/admin/users/{{.Target.ID}}">{{.Target.Name}}</a>
+        {{template "icon-chevron-right"}}
+        <span aria-current="page">{{.Title}}</span>
+      </nav>
+
+      <div class="card confirm-card">
+        <span class="confirm-icon{{if .Danger}} confirm-icon-danger{{end}}" aria-hidden="true">
+          {{if .Danger}}{{template "icon-alert"}}{{else}}{{template "icon-key"}}{{end}}
+        </span>
+        <h1 class="confirm-title">{{.Title}}</h1>
+        <p class="confirm-text">{{.Description}}</p>
+
+        <dl class="details confirm-target">
+          <div class="detail">
+            <dt>Nome</dt>
+            <dd>{{.Target.Name}}</dd>
+          </div>
+          <div class="detail">
+            <dt>E-mail</dt>
+            <dd>{{.Target.Email}}</dd>
+          </div>
+          <div class="detail">
+            <dt>MFA atual</dt>
+            <dd>
+              {{if .Target.MFAConfirmed}}
+              {{if .Target.TOTPConfirmed}}TOTP{{end}}{{if and .Target.TOTPConfirmed (gt .Target.WebAuthnCount 0)}} · {{end}}{{if gt .Target.WebAuthnCount 0}}WebAuthn{{end}}
+              {{else}}
+              Não configurado
+              {{end}}
+            </dd>
+          </div>
+        </dl>
+
+        {{if .Warnings}}
+        <ul class="confirm-notes">
+          {{range .Warnings}}
+          <li>{{.}}</li>
+          {{end}}
+        </ul>
+        {{end}}
+
+        <form method="post" action="{{.ActionURL}}" class="confirm-form">
+          <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+          <button type="submit" class="btn {{if .Danger}}btn-destructive{{else}}btn-primary{{end}} btn-block">{{.SubmitLabel}}</button>
+        </form>
+
+        <p class="confirm-cancel"><a href="{{.CancelURL}}">Cancelar e voltar</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+{{end}}
+{{end}}

@@ -7,8 +7,9 @@ tmp_dir = "tmp"
 
 [build]
 # Os templates e assets são embutidos via //go:embed, então edições em .html,
-# .css e .svg exigem recompilar o binário — por isso essas extensões entram no
-# watcher (include_ext abaixo).
+# .css, .svg, .js, .woff2 e .txt exigem recompilar o binário — por isso essas
+# extensões entram no watcher (include_ext abaixo). O hash dos assets é
+# calculado no boot, então qualquer mudança neles só vale após o rebuild.
 cmd = "go build -o ./tmp/main ."
 # Binary file yields from `cmd`.
 bin = "tmp/main"
@@ -21,7 +22,7 @@ poll = true
 full_bin = "./tmp/main"
 
 # Watch these filename extensions.
-include_ext = ["go", "html", "css", "svg"]
+include_ext = ["go", "html", "css", "svg", "js", "woff2", "txt"]
 
 # Ignore these filename extensions or directories.
 exclude_dir = [".git", "tmp", "vendor", ".docker", "logs"]

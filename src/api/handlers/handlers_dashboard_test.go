@@ -4,17 +4,19 @@ import (
 	"app/api/handlers"
 	"app/api/middleware"
 	"app/entity"
+	"app/mocks"
 	"net/http"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
 )
 
 func TestDashboard_RequiresAuthentication(t *testing.T) {
 	renderer := newRenderer(t)
-	h := handlers.NewDashboardHandlers(renderer)
+	h := handlers.NewDashboardHandlers(nil, renderer)
 
 	r := gin.New()
 	r.GET("/dashboard", middleware.RequireAuth(), h.Dashboard)
@@ -37,7 +39,14 @@ func TestDashboard_RendersUserProfile(t *testing.T) {
 		Password: "$2a$12$hash-que-nao-pode-vazar",
 	}
 
-	h := handlers.NewDashboardHandlers(renderer)
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mfaUsecase := mocks.NewMockIUsecaseMFA(ctrl)
+	mfaUsecase.EXPECT().MFAStatus(7).
+		Return(entity.MFAStatus{TOTPConfirmed: true}, nil)
+
+	h := handlers.NewDashboardHandlers(mfaUsecase, renderer)
 
 	r := gin.New()
 	r.Use(middleware.CSRF(renderer))
@@ -76,7 +85,14 @@ func TestDashboard_EscapesUserData(t *testing.T) {
 		Active: true,
 	}
 
-	h := handlers.NewDashboardHandlers(renderer)
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mfaUsecase := mocks.NewMockIUsecaseMFA(ctrl)
+	mfaUsecase.EXPECT().MFAStatus(8).
+		Return(entity.MFAStatus{WebAuthnCount: 1}, nil)
+
+	h := handlers.NewDashboardHandlers(mfaUsecase, renderer)
 
 	r := gin.New()
 	r.Use(middleware.CSRF(renderer))

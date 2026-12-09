@@ -1,0 +1,57 @@
+{{define "sidebar"}}
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="/dashboard" aria-label="{{.AppName}} — ir para o painel">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6l-8-4Z"/>
+          <path d="m8.5 12 2.5 2.5 4.5-5"/>
+        </svg>
+      </span>
+      <span class="brand-name">{{.AppName}}</span>
+    </a>
+  </div>
+
+  <nav class="sidebar-nav" aria-label="Navegação principal">
+    <div class="nav-group">
+      <p class="nav-label">Geral</p>
+      <a class="nav-link" href="/dashboard" {{if eq .ActiveNav "dashboard"}}aria-current="page"{{end}}>
+        {{template "icon-dashboard"}}
+        <span>Painel</span>
+      </a>
+    </div>
+
+    <div class="nav-group">
+      <p class="nav-label">Conta</p>
+      <a class="nav-link" href="/mfa/setup" {{if eq .ActiveNav "security"}}aria-current="page"{{end}}>
+        {{template "icon-shield"}}
+        <span>Segurança</span>
+      </a>
+    </div>
+
+    {{if .User.IsAdmin}}
+    <div class="nav-group">
+      <p class="nav-label">Administração</p>
+      <a class="nav-link" href="/admin/users" {{if eq .ActiveNav "admin"}}aria-current="page"{{end}}>
+        {{template "icon-users"}}
+        <span>Usuários</span>
+      </a>
+    </div>
+    {{end}}
+  </nav>
+
+  <div class="sidebar-account">
+    <span class="avatar" aria-hidden="true">{{initials .User.Name}}</span>
+    <div class="account-meta">
+      <span class="account-name">{{.User.Name}}</span>
+      <span class="account-email">{{.User.Email}}</span>
+    </div>
+    <form method="post" action="/logout" class="logout-form">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <button type="submit" class="btn btn-ghost btn-icon account-logout" title="Sair" aria-label="Sair">
+        {{template "icon-logout"}}
+      </button>
+    </form>
+  </div>
+</aside>
+{{end}}

@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-09T10:22:02.043Z",
+        "reason": "Inter is the canonical Cortex Design System body face; fidelity to the official system is the project brief."
+      },
+      {
+        "rule": "icon-tile-stack",
+        "value": "*",
+        "files": [
+          "*login*"
+        ],
+        "createdAt": "2026-12-09T10:25:34.466Z",
+        "reason": "Cortex Design System mandates the 72px gradient brand mark above the login heading."
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "src/web/templates/emails/*"
+        ],
+        "createdAt": "2026-12-09T16:31:55.903Z",
+        "reason": "O detector assume fundo #ffffff porque não resolve bgcolor de tabela; os e-mails usam fundo obsidiana (#111319/#191b22) e o contraste real foi conferido nas capturas em 600px e 390px."
+      }
+    ]
+  }
+}

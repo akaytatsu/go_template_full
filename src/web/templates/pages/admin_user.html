@@ -1,0 +1,226 @@
+{{define "content"}}
+{{with .AdminDetail}}
+{{$u := .User}}
+<section class="admin-page">
+  <nav class="breadcrumb" aria-label="Trilha de navegação">
+    <a href="/admin/users">Usuários</a>
+    {{template "icon-chevron-right"}}
+    <span aria-current="page">{{$u.Name}}</span>
+  </nav>
+
+  <header class="page-head page-head-identity">
+    <div class="identity-head">
+      <span class="avatar avatar-lg" aria-hidden="true">{{initials $u.Name}}</span>
+      <div class="identity-copy">
+        <h1 class="page-title">{{$u.Name}}</h1>
+        <p class="page-subtitle">{{$u.Email}}</p>
+        <div class="identity-badges">
+          {{if $u.IsAdmin}}
+          <span class="badge badge-primary">Administrador</span>
+          {{else}}
+          <span class="badge badge-default">Usuário</span>
+          {{end}}
+          {{if $u.ActivationPending}}
+          <span class="badge badge-warning">Pendente</span>
+          {{else if $u.Active}}
+          <span class="badge badge-success">Ativo</span>
+          {{else}}
+          <span class="badge badge-destructive">Inativo</span>
+          {{end}}
+          {{if $u.MustChangePassword}}
+          <span class="badge badge-warning">Troca de senha pendente</span>
+          {{end}}
+          {{if $u.MFAConfirmed}}
+          <span class="badge badge-mfa">MFA configurado</span>
+          {{else}}
+          <span class="badge badge-warning">MFA pendente</span>
+          {{end}}
+        </div>
+      </div>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-primary" href="/admin/users/{{$u.ID}}/edit">Editar</a>
+    </div>
+  </header>
+
+  <div class="detail-grid">
+    <article class="card">
+      <h2 class="card-title">Conta</h2>
+      <dl class="fact-grid">
+        <div class="fact">
+          <dt>Papel</dt>
+          <dd>{{if $u.IsAdmin}}Administrador{{else}}Usuário{{end}}</dd>
+        </div>
+        <div class="fact">
+          <dt>Status</dt>
+          <dd>
+            {{if $u.ActivationPending}}
+            <span class="badge badge-warning">Pendente</span>
+            {{else if $u.Active}}
+            <span class="badge badge-success">Ativo</span>
+            {{else}}
+            <span class="badge badge-destructive">Inativo</span>
+            {{end}}
+          </dd>
+        </div>
+        <div class="fact">
+          <dt>Ativação</dt>
+          <dd>
+            {{if $u.ActivationPending}}
+            Aguardando o usuário definir a senha
+            {{else}}
+            Concluída
+            {{end}}
+          </dd>
+        </div>
+        <div class="fact">
+          <dt>Fatores de MFA</dt>
+          <dd>
+            {{if $u.MFAConfirmed}}
+            {{if $u.TOTPConfirmed}}TOTP{{end}}{{if and $u.TOTPConfirmed (gt $u.WebAuthnCount 0)}} · {{end}}{{if gt $u.WebAuthnCount 0}}WebAuthn{{end}}
+            {{else}}
+            Não configurado
+            {{end}}
+          </dd>
+        </div>
+        <div class="fact">
+          <dt>Cadastrado em</dt>
+          <dd>{{formatDateTime $u.CreatedAt}}</dd>
+        </div>
+        <div class="fact">
+          <dt>Atualizado em</dt>
+          <dd>{{formatDateTime $u.UpdatedAt}}</dd>
+        </div>
+      </dl>
+    </article>
+
+    {{if .IsSelf}}
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Sua própria conta</h2>
+          <p class="card-subtitle">Proteções administrativas.</p>
+        </div>
+      </div>
+      <p class="card-text">
+        As ações de segurança, status e exclusão não estão disponíveis para a
+        própria conta. Para ajustar seus fatores de MFA, use
+        <a href="/mfa/setup">Gerenciar segurança</a>.
+      </p>
+    </article>
+    {{else}}
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Segurança e acesso</h2>
+          <p class="card-subtitle">Credenciais e fatores desta conta.</p>
+        </div>
+      </div>
+      <ul class="action-list">
+        {{if and (not $u.ActivationPending) $u.Active}}
+        <li class="action-row">
+          <span class="action-icon" aria-hidden="true">{{template "icon-key"}}</span>
+          <span class="action-copy">
+            <span class="action-title">Link de redefinição</span>
+            <span class="action-text">
+              Envia por e-mail um link válido por 1 hora. A senha atual continua
+              válida até o uso.
+            </span>
+          </span>
+          <a class="btn btn-secondary btn-sm" href="/admin/users/{{$u.ID}}/password-email">Enviar link</a>
+        </li>
+        {{end}}
+        <li class="action-row">
+          <span class="action-icon" aria-hidden="true">{{template "icon-key"}}</span>
+          <span class="action-copy">
+            <span class="action-title">Senha temporária</span>
+            <span class="action-text">
+              Gera uma senha aleatória exibida uma única vez. O usuário troca no
+              primeiro login e as sessões ativas são encerradas.
+            </span>
+          </span>
+          <a class="btn btn-secondary btn-sm" href="/admin/users/{{$u.ID}}/password">Gerar senha</a>
+        </li>
+        {{if and $u.ActivationPending $u.Active}}
+        <li class="action-row">
+          <span class="action-icon" aria-hidden="true">{{template "icon-plus"}}</span>
+          <span class="action-copy">
+            <span class="action-title">Reenviar convite</span>
+            <span class="action-text">
+              Gera um novo link de ativação válido por 24 horas e invalida o
+              anterior.
+            </span>
+          </span>
+          <form method="post" action="/admin/users/{{$u.ID}}/activation/resend">
+            <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+            <button type="submit" class="btn btn-secondary btn-sm">Reenviar</button>
+          </form>
+        </li>
+        {{end}}
+        {{if $u.MFAConfirmed}}
+        <li class="action-row">
+          <span class="action-icon" aria-hidden="true">{{template "icon-shield"}}</span>
+          <span class="action-copy">
+            <span class="action-title">Redefinir MFA</span>
+            <span class="action-text">
+              Apaga o TOTP e as credenciais WebAuthn. O usuário configura um
+              novo fator no próximo login.
+            </span>
+          </span>
+          <a class="btn btn-secondary btn-sm" href="/admin/users/{{$u.ID}}/mfa/reset">Redefinir</a>
+        </li>
+        {{end}}
+      </ul>
+    </article>
+    {{end}}
+  </div>
+
+  {{if not .IsSelf}}
+  <article class="card card-danger">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title card-title-danger">Zona de risco</h2>
+        <p class="card-subtitle">Ações que alteram o acesso desta conta.</p>
+      </div>
+    </div>
+    <ul class="action-list">
+      <li class="action-row">
+        <span class="action-icon action-icon-danger" aria-hidden="true">{{template "icon-power"}}</span>
+        <span class="action-copy">
+          <span class="action-title">{{if $u.Active}}Desativar conta{{else}}Reativar conta{{end}}</span>
+          <span class="action-text">
+            {{if $u.Active}}
+            Interrompe o acesso imediatamente. Os fatores de MFA e os dados da
+            conta são mantidos.
+            {{else}}
+            Devolve o acesso à conta. O usuário volta a entrar com a senha
+            atual.
+            {{end}}
+          </span>
+        </span>
+        {{if $u.Active}}
+        <a class="btn btn-secondary btn-sm" href="/admin/users/{{$u.ID}}/deactivate">Desativar</a>
+        {{else}}
+        <form method="post" action="/admin/users/{{$u.ID}}/activate">
+          <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+          <button type="submit" class="btn btn-secondary btn-sm">Reativar</button>
+        </form>
+        {{end}}
+      </li>
+      <li class="action-row">
+        <span class="action-icon action-icon-danger" aria-hidden="true">{{template "icon-alert"}}</span>
+        <span class="action-copy">
+          <span class="action-title">Excluir usuário</span>
+          <span class="action-text">
+            Remove a conta e os fatores de MFA permanentemente. Esta ação não
+            pode ser desfeita.
+          </span>
+        </span>
+        <a class="btn btn-destructive btn-sm" href="/admin/users/{{$u.ID}}/delete">Excluir</a>
+      </li>
+    </ul>
+  </article>
+  {{end}}
+</section>
+{{end}}
+{{end}}

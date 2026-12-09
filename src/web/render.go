@@ -4,6 +4,7 @@ import (
 	"app/config"
 	"app/entity"
 	"bytes"
+	"fmt"
 	"html/template"
 	"log"
 	"net/http"
@@ -38,18 +39,167 @@ func NewUserView(user entity.EntityUser) UserView {
 	}
 }
 
+// MFAView é o estado de MFA exibido nas telas de setup, verificação e painel.
+type MFAView struct {
+	TOTPConfirmed bool
+	WebAuthnCount int64
+	Secret        string
+	Next          string
+	Error         string
+	UserName      string
+	UserEmail     string
+	Pending       bool
+}
+
+// ActiveFactorCount devolve quantos métodos de segundo fator estão ativos.
+// Os templates usam o valor para escolher a manchete, o estado da trilha e a
+// ação primária da página de segurança.
+func (v MFAView) ActiveFactorCount() int {
+	count := 0
+	if v.TOTPConfirmed {
+		count++
+	}
+	if v.WebAuthnCount > 0 {
+		count++
+	}
+
+	return count
+}
+
+// AdminUserView é a linha da listagem administrativa, sem o hash de senha.
+type AdminUserView struct {
+	ID                 int
+	Name               string
+	Email              string
+	Active             bool
+	ActivationPending  bool
+	MustChangePassword bool
+	IsAdmin            bool
+	IsSelf             bool
+	TOTPConfirmed      bool
+	WebAuthnCount      int64
+	MFAConfirmed       bool
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+// NewAdminUserView combina a entidade com o status de MFA.
+func NewAdminUserView(user entity.EntityUser, status entity.MFAStatus) AdminUserView {
+	return AdminUserView{
+		ID:                 user.ID,
+		Name:               user.Name,
+		Email:              user.Email,
+		Active:             user.Active,
+		ActivationPending:  user.ActivationPending,
+		MustChangePassword: user.MustChangePassword,
+		IsAdmin:            user.IsAdmin,
+		TOTPConfirmed:      status.TOTPConfirmed,
+		WebAuthnCount:      status.WebAuthnCount,
+		MFAConfirmed:       status.Confirmed(),
+		CreatedAt:          user.CreatedAt,
+		UpdatedAt:          user.UpdatedAt,
+	}
+}
+
+// AdminUserFormView abastece o formulário de criação e edição.
+type AdminUserFormView struct {
+	ID                int
+	IsCreate          bool
+	Name              string
+	Email             string
+	IsAdmin           bool
+	Active            bool
+	ActivationPending bool
+	IsSelf            bool
+}
+
+// AdminUserDetailView é o console de um usuário. IsSelf desabilita as ações que
+// retirariam o acesso do próprio administrador.
+type AdminUserDetailView struct {
+	User   AdminUserView
+	IsSelf bool
+}
+
+// AdminConfirmView descreve uma ação destrutiva ou sensível antes do POST.
+type AdminConfirmView struct {
+	Title       string
+	Description string
+	Target      AdminUserView
+	ActionURL   string
+	SubmitLabel string
+	Danger      bool
+	Warnings    []string
+	CancelURL   string
+}
+
+// AdminPasswordView exibe a senha temporária uma única vez.
+type AdminPasswordView struct {
+	Target   AdminUserView
+	Password string
+}
+
+// AccountPasswordView abastece as páginas públicas de ativação e redefinição e
+// a troca obrigatória no login. Invalid esconde o formulário e explica que o
+// link não vale mais.
+type AccountPasswordView struct {
+	Mode        string
+	Title       string
+	Description string
+	ActionURL   string
+	SubmitLabel string
+	Token       string
+	UserName    string
+	UserEmail   string
+	ExpiresAt   time.Time
+	Invalid     bool
+	Error       string
+}
+
+// AdminUsersView reúne a busca, a paginação, o balanço da base e as linhas da
+// administração. Stats sempre descreve a base inteira, nunca o recorte filtrado.
+type AdminUsersView struct {
+	Query      string
+	Status     string
+	Page       int
+	PageNumber int
+	Total      int64
+	RangeStart int
+	RangeEnd   int
+	PrevPage   int
+	NextPage   int
+	HasPrev    bool
+	HasNext    bool
+	Stats      entity.EntityUserStats
+	Users      []AdminUserView
+}
+
 // PageData é o conjunto de dados que todas as páginas recebem.
 type PageData struct {
-	Title   string
-	AppName string
-	Status  int
-	User    *UserView
-	CSRF    string
-	Next    string
-	Email   string
-	Error   string
-	Message string
-	Flash   *Flash
+	Title           string
+	AppName         string
+	Status          int
+	User            *UserView
+	CSRF            string
+	Next            string
+	Email           string
+	Error           string
+	Message         string
+	Flash           *Flash
+	MFA             *MFAView
+	Admin           *AdminUsersView
+	AdminForm       *AdminUserFormView
+	AdminDetail     *AdminUserDetailView
+	AdminConfirm    *AdminConfirmView
+	AdminPassword   *AdminPasswordView
+	AccountPassword *AccountPasswordView
+
+	// Build é preenchido pelo Render apenas em páginas com User (área logada).
+	// Handlers não precisam se preocupar com ele.
+	Build *BuildView
+
+	// ActiveNav marca o item atual da navegação principal ("dashboard" ou
+	// "admin"). Vazio esconde o estado ativo.
+	ActiveNav string
 }
 
 // Renderer guarda um conjunto de templates por página. Cada página redefine o
@@ -57,10 +207,24 @@ type PageData struct {
 // parseamos o conjunto comum uma vez e clonamos por página.
 type Renderer struct {
 	pages map[string]*template.Template
+	build *BuildView
 }
 
 // pageNames lista os arquivos de src/web/templates/pages sem a extensão.
-var pageNames = []string{"login", "dashboard", "error"}
+var pageNames = []string{
+	"login",
+	"dashboard",
+	"error",
+	"mfa_setup",
+	"mfa_totp",
+	"mfa_verify",
+	"admin_users",
+	"admin_user",
+	"admin_user_form",
+	"admin_confirm",
+	"admin_password",
+	"account_password",
+}
 
 var templateFuncs = template.FuncMap{
 	"formatDate": func(t time.Time) string {
@@ -86,7 +250,14 @@ var templateFuncs = template.FuncMap{
 
 // NewRenderer parseia layouts, partials e cada página. Chamado uma vez no boot.
 func NewRenderer() (*Renderer, error) {
-	common, err := template.New("base").Funcs(templateFuncs).
+	version, err := StaticVersion()
+	if err != nil {
+		return nil, fmt.Errorf("erro ao calcular a versão dos assets: %w", err)
+	}
+
+	common, err := template.New("base").
+		Funcs(templateFuncs).
+		Funcs(template.FuncMap{"asset": assetFunc(version)}).
 		ParseFS(Files, "templates/layouts/*.html", "templates/partials/*.html")
 	if err != nil {
 		return nil, err
@@ -108,7 +279,7 @@ func NewRenderer() (*Renderer, error) {
 		pages[page] = clone
 	}
 
-	return &Renderer{pages: pages}, nil
+	return &Renderer{pages: pages, build: newBuildView()}, nil
 }
 
 // Render executa a página num buffer antes de tocar na resposta. Assim, um erro
@@ -121,6 +292,14 @@ func (r *Renderer) Render(w http.ResponseWriter, status int, page string, data P
 		r.RenderError(w, http.StatusInternalServerError)
 
 		return
+	}
+
+	// A versão/hora do build só aparece na área logada. Centralizar aqui evita
+	// que cada handler esqueça (ou vaze) o dado em páginas anônimas.
+	if data.User != nil {
+		data.Build = r.build
+	} else {
+		data.Build = nil
 	}
 
 	var buf bytes.Buffer

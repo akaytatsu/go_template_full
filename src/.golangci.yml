@@ -35,9 +35,14 @@ linters:
     misspell:
       # O misspell não conhece pt-BR; falsos positivos ficam listados aqui.
       ignore-rules:
+        - calcular
+        - comando
+        - comandos
+        - condicional
         - correspondente
         - devolvendo
         - presentes
+        - validade
   exclusions:
     generated: lax
     presets:

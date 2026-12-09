@@ -55,8 +55,14 @@ func withJWTSecret(t *testing.T) {
 func authRouter(t *testing.T, usecase *mocks.MockIUsecaseUser) *gin.Engine {
 	t.Helper()
 
+	return authRouterWithMFA(t, usecase, mocks.NewMockIUsecaseMFA(gomock.NewController(t)))
+}
+
+func authRouterWithMFA(t *testing.T, usecase *mocks.MockIUsecaseUser, mfaUsecase *mocks.MockIUsecaseMFA) *gin.Engine {
+	t.Helper()
+
 	renderer := newRenderer(t)
-	h := handlers.NewAuthHandlers(usecase, renderer)
+	h := handlers.NewAuthHandlers(usecase, mfaUsecase, renderer)
 
 	r := gin.New()
 	r.Use(middleware.CSRF(renderer))
@@ -161,7 +167,11 @@ func TestLoginPage_AuthenticatedRedirects(t *testing.T) {
 	defer ctrl.Finish()
 
 	renderer := newRenderer(t)
-	h := handlers.NewAuthHandlers(mocks.NewMockIUsecaseUser(ctrl), renderer)
+	h := handlers.NewAuthHandlers(
+		mocks.NewMockIUsecaseUser(ctrl),
+		mocks.NewMockIUsecaseMFA(gomock.NewController(t)),
+		renderer,
+	)
 
 	r := gin.New()
 	r.Use(func(c *gin.Context) {
@@ -243,40 +253,69 @@ func TestLoginSubmit_InternalErrorDoesNotLeak(t *testing.T) {
 	assert.NotContains(t, w.Body.String(), "connection refused")
 }
 
-func TestLoginSubmit_SuccessSetsSessionCookie(t *testing.T) {
+// Regressão central: a senha não emite mais sessão. O sucesso grava o token
+// pendente e manda para o setup (sem fator) ou para a verificação (com fator).
+func TestLoginSubmit_SuccessIssuesPendingToken(t *testing.T) {
 	withJWTSecret(t)
 
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
+	cases := map[string]struct {
+		confirmed bool
+		target    string
+	}{
+		"sem fator": {confirmed: false, target: "/mfa/setup"},
+		"com fator": {confirmed: true, target: "/mfa/verify"},
+	}
 
-	usecase := mocks.NewMockIUsecaseUser(ctrl)
-	usecase.EXPECT().LoginUser("user@example.com", "senha-correta").
-		Return(&entity.EntityUser{ID: 5, Name: "User", Email: "user@example.com", Active: true}, nil)
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
 
-	r := authRouter(t, usecase)
-	cookie, token := loginCSRF(t, r)
+			usecase := mocks.NewMockIUsecaseUser(ctrl)
+			usecase.EXPECT().LoginUser("user@example.com", "senha-correta").
+				Return(&entity.EntityUser{ID: 5, Name: "User", Email: "user@example.com", Active: true}, nil)
 
-	w := postLogin(t, r, cookie, url.Values{
-		"_csrf":    {token},
-		"email":    {"user@example.com"},
-		"password": {"senha-correta"},
-	})
+			mfaUsecase := mocks.NewMockIUsecaseMFA(ctrl)
+			mfaUsecase.EXPECT().MFAConfirmed(5).Return(tc.confirmed, nil)
 
-	require.Equal(t, http.StatusSeeOther, w.Code)
-	assert.Equal(t, "/dashboard", w.Header().Get("Location"))
+			r := authRouterWithMFA(t, usecase, mfaUsecase)
+			cookie, token := loginCSRF(t, r)
 
-	session := findCookie(t, w, web.SessionCookieName)
-	require.NotNil(t, session)
-	assert.NotEmpty(t, session.Value)
-	assert.True(t, session.HttpOnly)
-	assert.Equal(t, "/", session.Path)
-	assert.Equal(t, http.SameSiteLaxMode, session.SameSite)
-	assert.Equal(t, web.SessionMaxAge, session.MaxAge)
+			w := postLogin(t, r, cookie, url.Values{
+				"_csrf":    {token},
+				"email":    {"user@example.com"},
+				"password": {"senha-correta"},
+			})
 
-	// Rotação de CSRF: o cookie antigo é expirado no login.
-	csrf := findCookie(t, w, web.CSRFCookieName)
-	require.NotNil(t, csrf)
-	assert.Negative(t, csrf.MaxAge)
+			require.Equal(t, http.StatusSeeOther, w.Code)
+			assert.Equal(t, tc.target, w.Header().Get("Location"))
+
+			// Nenhuma sessão de acesso antes do segundo fator: o cookie antigo
+			// (se existia) é expirado, nunca emitido.
+			session := findCookie(t, w, web.SessionCookieName)
+			require.NotNil(t, session)
+			assert.Negative(t, session.MaxAge)
+			assert.Empty(t, session.Value)
+
+			pending := findCookie(t, w, web.MFAPendingCookieName)
+			require.NotNil(t, pending)
+			assert.True(t, pending.HttpOnly)
+			assert.Equal(t, http.SameSiteLaxMode, pending.SameSite)
+			assert.Positive(t, pending.MaxAge)
+
+			claims, err := (&entity.EntityUser{}).ValidateMFAPendingToken(pending.Value)
+			require.NoError(t, err)
+			assert.Equal(t, "mfa", claims.TokenType)
+			assert.Equal(t, 5, claims.ID)
+			assert.False(t, claims.MFAVerified)
+			assert.Equal(t, "/dashboard", claims.Next)
+
+			// Rotação de CSRF: o cookie antigo é expirado no login.
+			csrf := findCookie(t, w, web.CSRFCookieName)
+			require.NotNil(t, csrf)
+			assert.Negative(t, csrf.MaxAge)
+		})
+	}
 }
 
 func TestLoginSubmit_IgnoresMaliciousNext(t *testing.T) {
@@ -298,7 +337,10 @@ func TestLoginSubmit_IgnoresMaliciousNext(t *testing.T) {
 			usecase.EXPECT().LoginUser("user@example.com", "senha-correta").
 				Return(&entity.EntityUser{ID: 5, Email: "user@example.com", Active: true}, nil)
 
-			r := authRouter(t, usecase)
+			mfaUsecase := mocks.NewMockIUsecaseMFA(ctrl)
+			mfaUsecase.EXPECT().MFAConfirmed(5).Return(false, nil)
+
+			r := authRouterWithMFA(t, usecase, mfaUsecase)
 			cookie, token := loginCSRF(t, r)
 
 			w := postLogin(t, r, cookie, url.Values{
@@ -309,7 +351,14 @@ func TestLoginSubmit_IgnoresMaliciousNext(t *testing.T) {
 			})
 
 			require.Equal(t, http.StatusSeeOther, w.Code)
-			assert.Equal(t, "/dashboard", w.Header().Get("Location"))
+			assert.Equal(t, "/mfa/setup", w.Header().Get("Location"))
+
+			pending := findCookie(t, w, web.MFAPendingCookieName)
+			require.NotNil(t, pending)
+
+			claims, err := (&entity.EntityUser{}).ValidateMFAPendingToken(pending.Value)
+			require.NoError(t, err)
+			assert.Equal(t, "/dashboard", claims.Next)
 		})
 	}
 }
@@ -324,7 +373,10 @@ func TestLoginSubmit_HonorsSafeNext(t *testing.T) {
 	usecase.EXPECT().LoginUser("user@example.com", "senha-correta").
 		Return(&entity.EntityUser{ID: 5, Email: "user@example.com", Active: true}, nil)
 
-	r := authRouter(t, usecase)
+	mfaUsecase := mocks.NewMockIUsecaseMFA(ctrl)
+	mfaUsecase.EXPECT().MFAConfirmed(5).Return(false, nil)
+
+	r := authRouterWithMFA(t, usecase, mfaUsecase)
 	cookie, token := loginCSRF(t, r)
 
 	w := postLogin(t, r, cookie, url.Values{
@@ -335,7 +387,14 @@ func TestLoginSubmit_HonorsSafeNext(t *testing.T) {
 	})
 
 	assert.Equal(t, http.StatusSeeOther, w.Code)
-	assert.Equal(t, "/dashboard?tab=sessao", w.Header().Get("Location"))
+	assert.Equal(t, "/mfa/setup", w.Header().Get("Location"))
+
+	pending := findCookie(t, w, web.MFAPendingCookieName)
+	require.NotNil(t, pending)
+
+	claims, err := (&entity.EntityUser{}).ValidateMFAPendingToken(pending.Value)
+	require.NoError(t, err)
+	assert.Equal(t, "/dashboard?tab=sessao", claims.Next)
 }
 
 func TestLogout_ClearsCookiesAndSetsFlash(t *testing.T) {
@@ -367,6 +426,12 @@ func TestLogout_ClearsCookiesAndSetsFlash(t *testing.T) {
 	require.NotNil(t, csrf)
 	assert.Negative(t, csrf.MaxAge)
 
+	for _, name := range []string{web.MFAPendingCookieName, web.WebAuthnSessionCookieName} {
+		cookie := findCookie(t, w, name)
+		require.NotNil(t, cookie, "logout deve limpar o cookie %s", name)
+		assert.Negative(t, cookie.MaxAge)
+	}
+
 	flash := findCookie(t, w, web.FlashCookieName)
 	require.NotNil(t, flash)
 	assert.Positive(t, flash.MaxAge)
@@ -387,7 +452,11 @@ func TestRoot_RedirectsByAuthentication(t *testing.T) {
 	assert.Equal(t, "/login", w.Header().Get("Location"))
 
 	r2 := gin.New()
-	h := handlers.NewAuthHandlers(mocks.NewMockIUsecaseUser(ctrl), newRenderer(t))
+	h := handlers.NewAuthHandlers(
+		mocks.NewMockIUsecaseUser(ctrl),
+		mocks.NewMockIUsecaseMFA(gomock.NewController(t)),
+		newRenderer(t),
+	)
 	r2.Use(func(c *gin.Context) {
 		c.Set(middleware.ContextUserKey, entity.EntityUser{ID: 1})
 	})

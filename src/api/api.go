@@ -4,6 +4,7 @@ import (
 	"app/api/handlers"
 	"app/api/middleware"
 	"app/config"
+	"app/infrastructure/mailer"
 	"app/infrastructure/repository"
 	"app/web"
 	"context"
@@ -17,6 +18,8 @@ import (
 
 	custom_logger "app/pkg/logger"
 
+	usecase_account "app/usecase/account"
+	usecase_mfa "app/usecase/mfa"
 	usecase_user "app/usecase/user"
 
 	"github.com/gin-gonic/gin"
@@ -45,6 +48,11 @@ const (
 
 	loginAttemptLimit  = 10
 	loginAttemptWindow = time.Minute
+
+	// mfaAttemptLimit cobre os POSTs de TOTP; webAuthnAttemptLimit é mais
+	// folgado porque cada cerimônia usa dois round-trips.
+	mfaAttemptLimit      = 10
+	webAuthnAttemptLimit = 20
 )
 
 func port() string {
@@ -91,7 +99,11 @@ func NewRouter(conn *gorm.DB) (*gin.Engine, error) {
 
 	if config.EnvironmentVariables.GinMode == gin.DebugMode ||
 		custom_logger.ShouldLogLevel(config.EnvironmentVariables.LogLevel, "INFO") {
-		r.Use(gin.Logger())
+		// Os links de conta carregam o token na query do GET; o access log não
+		// pode guardar esse segredo.
+		r.Use(gin.LoggerWithConfig(gin.LoggerConfig{
+			SkipPaths: []string{"/activate", "/reset-password"},
+		}))
 	}
 
 	// Recovery customizado: loga o panic e devolve a página 500 estática, sem
@@ -124,22 +136,78 @@ func NewRouter(conn *gorm.DB) (*gin.Engine, error) {
 		c.String(http.StatusOK, "ok")
 	})
 
+	version, err := web.StaticVersion()
+	if err != nil {
+		return nil, fmt.Errorf("erro ao calcular a versão dos assets estáticos: %w", err)
+	}
+
 	staticFS, err := web.StaticFS()
 	if err != nil {
 		return nil, fmt.Errorf("erro ao carregar os assets estáticos: %w", err)
 	}
 
-	fileServer := http.StripPrefix("/static", http.FileServer(http.FS(staticFS)))
-	r.GET("/static/*filepath", func(c *gin.Context) {
-		c.Header("Cache-Control", "public, max-age=3600")
-		fileServer.ServeHTTP(c.Writer, c.Request)
+	staticHandler := newStaticHandler(version, staticFS)
+	r.GET("/static/:hash/*filepath", staticHandler)
+	r.HEAD("/static/:hash/*filepath", staticHandler)
+
+	repo := repository.NewUserPostgres(conn)
+	usecaseUser := usecase_user.NewService(repo)
+
+	emailRenderer, err := web.NewEmailRenderer()
+	if err != nil {
+		return nil, fmt.Errorf("erro ao carregar os templates de e-mail: %w", err)
+	}
+
+	notifier := mailer.NewNotifier(
+		emailRenderer,
+		mailer.NewMailer(mailer.ConfigFromEnvironment()),
+		config.EnvironmentVariables.AppName,
+	)
+
+	usecaseAccount := usecase_account.NewService(repo, notifier, usecase_account.Config{
+		BaseURL: config.EmailBaseURL(),
 	})
 
-	usecaseUser := usecase_user.NewService(repository.NewUserPostgres(conn))
+	rpID, rpName, rpOrigins := config.WebAuthnSettings()
 
-	authHandlers := handlers.NewAuthHandlers(usecaseUser, renderer)
-	dashboardHandlers := handlers.NewDashboardHandlers(renderer)
+	encryptionKey := config.EnvironmentVariables.MFA_ENCRYPTION_KEY
+	if encryptionKey == "" {
+		encryptionKey = config.EnvironmentVariables.JWT_SECRET_KEY
+	}
+
+	// Sem banco (testes que chamam NewRouter(nil)) e sem segredo configurado,
+	// usa-se um material local para que as rotas possam ser montadas. O boot
+	// real sempre passa por config.Validate, que exige JWT_SECRET_KEY.
+	if encryptionKey == "" && conn == nil {
+		encryptionKey = "test-only-insecure-mfa-encryption-key-32chars"
+	}
+
+	usecaseMFA, err := usecase_mfa.NewService(repository.NewMFAPostgres(conn), usecaseUser, usecase_mfa.Config{
+		EncryptionKey:     encryptionKey,
+		TOTPIssuer:        config.TOTPIssuer(),
+		WebAuthnRPID:      rpID,
+		WebAuthnRPName:    rpName,
+		WebAuthnRPOrigins: rpOrigins,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("erro ao configurar o MFA: %w", err)
+	}
+
+	authHandlers := handlers.NewAuthHandlers(usecaseUser, usecaseMFA, renderer)
+	dashboardHandlers := handlers.NewDashboardHandlers(usecaseMFA, renderer)
+	mfaHandlers := handlers.NewMFAHandlers(usecaseMFA, renderer)
+	adminHandlers := handlers.NewAdminHandlers(usecaseUser, usecaseAccount, usecaseMFA, renderer)
+	accountHandlers := handlers.NewAccountHandlers(usecaseAccount, usecaseMFA, renderer)
+
 	loginLimiter := middleware.NewLoginRateLimiter(loginAttemptLimit, loginAttemptWindow)
+	mfaLimiter := middleware.NewLoginRateLimiter(mfaAttemptLimit, loginAttemptWindow)
+	webAuthnLimiter := middleware.NewLoginRateLimiter(webAuthnAttemptLimit, loginAttemptWindow)
+	accountLimiter := middleware.NewLoginRateLimiter(loginAttemptLimit, loginAttemptWindow)
+
+	requireMFAStage := middleware.RequireMFAStage(usecaseUser, usecaseMFA)
+	requireMFAStageJSON := middleware.RequireMFAStageJSON(usecaseUser, usecaseMFA)
+	requireMFAVerified := middleware.RequireMFAVerified(usecaseMFA)
+	requirePasswordChangeStage := middleware.RequirePasswordChangeStage(usecaseUser)
 
 	// LoadUser vale para todas as páginas. O CSRF é registrado por rota (e não
 	// no grupo) para que o rate limiter do login rode antes dele: com o CSRF no
@@ -148,12 +216,79 @@ func NewRouter(conn *gorm.DB) (*gin.Engine, error) {
 	html.Use(middleware.LoadUser(usecaseUser))
 
 	csrf := middleware.CSRF(renderer)
+	csrfJSON := middleware.CSRFJSON(renderer)
+	webAuthnLimit := webAuthnLimiter.MiddlewareJSON("webauthn")
 
 	html.GET("/", csrf, authHandlers.Root)
 	html.GET("/login", csrf, authHandlers.LoginPage)
 	html.POST("/login", loginLimiter.Middleware(renderer), csrf, authHandlers.LoginSubmit)
-	html.GET("/dashboard", middleware.RequireAuth(), csrf, dashboardHandlers.Dashboard)
 	html.POST("/logout", middleware.RequireAuth(), csrf, authHandlers.Logout)
+
+	// Links de conta: o GET valida sem consumir; o POST consome o token. O
+	// token viaja no campo oculto do formulário, nunca na URL do POST.
+	html.GET("/activate", csrf, accountHandlers.ActivatePage)
+	html.POST("/activate", accountLimiter.Middleware(renderer), csrf, accountHandlers.ActivateSubmit)
+	html.GET("/reset-password", csrf, accountHandlers.ResetPasswordPage)
+	html.POST("/reset-password", accountLimiter.Middleware(renderer), csrf, accountHandlers.ResetPasswordSubmit)
+
+	// Troca obrigatória antes do MFA quando o login usou senha temporária.
+	html.GET("/password/change", requirePasswordChangeStage, csrf, accountHandlers.ChangePasswordPage)
+	html.POST("/password/change", accountLimiter.Middleware(renderer), requirePasswordChangeStage, csrf, accountHandlers.ChangePasswordSubmit)
+
+	// O fluxo pendente não tem sessão, então /mfa/* não fica atrás de
+	// RequireAuth. O token pendente (cookie `mfa`) é validado pelo estágio.
+	html.GET("/mfa/setup", requireMFAStage, csrf, mfaHandlers.SetupPage)
+	html.GET("/mfa/verify", requireMFAStage, csrf, mfaHandlers.VerifyPage)
+	html.GET("/mfa/totp/setup", requireMFAStage, csrf, mfaHandlers.TOTPSetupPage)
+	html.GET("/mfa/totp/qr", requireMFAStage, mfaHandlers.TOTPQR)
+	html.POST("/mfa/totp/confirm", requireMFAStage, mfaLimiter.Middleware(renderer), csrf, mfaHandlers.TOTPConfirm)
+	html.POST("/mfa/verify/totp", requireMFAStage, mfaLimiter.Middleware(renderer), csrf, mfaHandlers.VerifyTOTP)
+
+	// Exceção deliberada ao "sem API JSON": navigator.credentials é
+	// assíncrono. São same-origin, com CSRF e sem dados de usuário na resposta.
+	html.POST("/webauthn/login/begin", webAuthnLimit, csrfJSON, mfaHandlers.WebAuthnLoginBegin)
+	html.POST("/webauthn/login/finish", webAuthnLimit, csrfJSON, mfaHandlers.WebAuthnLoginFinish)
+	html.POST("/mfa/webauthn/register/begin", webAuthnLimit, requireMFAStageJSON, csrfJSON, mfaHandlers.WebAuthnRegisterBegin)
+	html.POST("/mfa/webauthn/register/finish", webAuthnLimit, requireMFAStageJSON, csrfJSON, mfaHandlers.WebAuthnRegisterFinish)
+	html.POST("/mfa/webauthn/verify/begin", webAuthnLimit, requireMFAStageJSON, csrfJSON, mfaHandlers.WebAuthnVerifyBegin)
+	html.POST("/mfa/webauthn/verify/finish", webAuthnLimit, requireMFAStageJSON, csrfJSON, mfaHandlers.WebAuthnVerifyFinish)
+
+	html.GET("/dashboard", middleware.RequireAuth(), requireMFAVerified, csrf, dashboardHandlers.Dashboard)
+
+	// Área administrativa: todas as rotas exigem sessão verificada por MFA,
+	// papel de administrador e CSRF.
+	admin := html.Group(
+		"/admin/users",
+		middleware.RequireAuth(),
+		requireMFAVerified,
+		middleware.RequireAdmin(renderer),
+		csrf,
+	)
+
+	admin.GET("", adminHandlers.UsersPage)
+	admin.GET("/new", adminHandlers.NewUserPage)
+	admin.POST("", adminHandlers.CreateUser)
+
+	admin.GET("/:id", adminHandlers.UserDetailPage)
+	admin.GET("/:id/edit", adminHandlers.EditUserPage)
+	admin.POST("/:id/edit", adminHandlers.UpdateUser)
+
+	admin.GET("/:id/deactivate", adminHandlers.DeactivateConfirmPage)
+	admin.POST("/:id/deactivate", adminHandlers.DeactivateUser)
+	admin.POST("/:id/activate", adminHandlers.ActivateUser)
+
+	admin.GET("/:id/delete", adminHandlers.DeleteConfirmPage)
+	admin.POST("/:id/delete", adminHandlers.DeleteUser)
+
+	admin.GET("/:id/password", adminHandlers.PasswordConfirmPage)
+	admin.POST("/:id/password", adminHandlers.GeneratePassword)
+
+	admin.GET("/:id/password-email", adminHandlers.PasswordEmailConfirmPage)
+	admin.POST("/:id/password-email", adminHandlers.SendPasswordResetEmail)
+	admin.POST("/:id/activation/resend", adminHandlers.ResendActivation)
+
+	admin.GET("/:id/mfa/reset", adminHandlers.ResetConfirmPage)
+	admin.POST("/:id/mfa/reset", adminHandlers.Reset)
 
 	return r, nil
 }

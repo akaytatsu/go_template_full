@@ -1,0 +1,21 @@
+{{define "email_text"}}Ative sua conta no {{.AppName}}
+
+Olá, {{.UserName}}.
+
+Uma conta foi criada para {{.UserEmail}} e precisa que você defina sua senha.
+
+Defina sua senha e configure o MFA:
+{{.ActionURL}}
+
+Este link expira em {{.ExpiresIn}}.
+
+Depois de definir a senha, você configura o segundo fator (TOTP ou WebAuthn)
+para concluir o acesso.
+
+Se o link não funcionar, copie e cole o endereço acima no navegador.
+
+Se você não esperava este convite, ignore este e-mail. Este link é de uso único;
+não compartilhe com ninguém.
+
+{{.AppName}} · {{.Year}}
+{{end}}

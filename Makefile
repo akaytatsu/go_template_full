@@ -7,7 +7,10 @@ MAKEFLAGS += --silent
 # ============================================================================
 # Configuração
 # ============================================================================
-BASE_PATH := $(PWD)
+# CURDIR (e não PWD) é o diretório de trabalho do make, inclusive com `make -C`.
+# PWD pode apontar para o diretório de onde o make foi chamado, o que colocaria
+# o cache do lint em `src/.cache` em vez da raiz.
+BASE_PATH := $(CURDIR)
 ENV_FILE := src/.env
 ENV_SAMPLE := src/.env.sample
 
@@ -25,6 +28,12 @@ SCAN_IMAGE ?= $(IMAGE_NAME):prod
 # não existe. Com `include` o make aborta em qualquer target.
 -include $(ENV_FILE)
 export
+
+# Metadados do build exibidos no rodapé da área logada. `?=` deixa um CD (ou o
+# ambiente) sobrescrever; localmente caem no SHA curto e na hora do build.
+BUILD_VERSION ?= $(shell git rev-parse --short=8 HEAD 2>/dev/null)
+BUILD_TIME ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
+export BUILD_VERSION BUILD_TIME
 
 # ============================================================================
 # Ajuda
@@ -61,6 +70,9 @@ install_deps: ## Instala as ferramentas de hot-reload no host (o lint roda no co
 up: _ensure_env ## Sobe todos os serviços
 	$(COMPOSE) up -d --remove-orphans
 
+build-prod: _ensure_env ## Constrói a imagem de produção com BUILD_VERSION/BUILD_TIME
+	$(COMPOSE_PROD) build app
+
 up-prod: _ensure_env ## Sobe apenas o serviço de app com o Dockerfile de produção
 	$(COMPOSE_PROD) up -d --remove-orphans
 
@@ -85,6 +97,9 @@ sh: ## [container] Abre um shell no serviço (ex.: make sh app)
 
 run: ## Roda um comando one-off num serviço (ex.: make run app go version)
 	$(COMPOSE) run --rm $(ARGS)
+
+dev-user: _ensure_env ## [container] Cria/reseta root@root.com (senha root, MFA resetado)
+	$(COMPOSE) exec app go run ./cmd/devuser
 
 # ============================================================================
 # Logs
@@ -234,8 +249,8 @@ clean-trivy-cache: ## Limpa o cache do Trivy
 	@echo "Limpando cache do Trivy..."
 	docker volume rm -f trivy-cache
 
-.PHONY: help init install_deps _ensure_env up up-prod stop down restart status \
-	_rebuild sh run log logf logs logger dep_install auto_install mod_tidy \
+.PHONY: help init install_deps _ensure_env up build-prod up-prod stop down restart status \
+	_rebuild sh run dev-user log logf logs logger dep_install auto_install mod_tidy \
 	update-deps generate test test-watch test-watch-web coverage _lint_cache \
 	fmt lint-fix lint-check lint impeccable-install impeccable-detect \
 	impeccable-detect-url chown_project vulncheck security-scan \

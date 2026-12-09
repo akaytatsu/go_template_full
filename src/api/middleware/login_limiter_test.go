@@ -74,6 +74,36 @@ func TestLoginRateLimiter_WindowExpires(t *testing.T) {
 		"janela expirada deve liberar novas tentativas")
 }
 
+func TestLoginRateLimiterJSON_BlocksAfterLimit(t *testing.T) {
+	limiter := middleware.NewLoginRateLimiter(1, time.Minute)
+
+	r := gin.New()
+	if err := r.SetTrustedProxies(nil); err != nil {
+		t.Fatalf("SetTrustedProxies: %v", err)
+	}
+	r.POST("/begin", limiter.MiddlewareJSON("webauthn"), func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
+
+	post := func() *httptest.ResponseRecorder {
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/begin", nil)
+		req.RemoteAddr = "192.0.2.60:1234"
+
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+
+		return w
+	}
+
+	assert.Equal(t, http.StatusOK, post().Code)
+
+	blocked := post()
+	assert.Equal(t, http.StatusTooManyRequests, blocked.Code)
+	assert.NotEmpty(t, blocked.Header().Get("Retry-After"))
+	assert.Equal(t, "application/json; charset=utf-8", blocked.Header().Get("Content-Type"))
+	assert.JSONEq(t, `{"error":"Muitas tentativas. Aguarde um instante."}`, blocked.Body.String())
+}
+
 // X-Forwarded-For não é confiável por padrão: trocar o header não cria um novo
 // orçamento para o mesmo IP de conexão.
 func TestLoginRateLimiter_IgnoresForwardedForByDefault(t *testing.T) {

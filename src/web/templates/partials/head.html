@@ -1,8 +1,13 @@
 {{define "head"}}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111319">
 <title>{{if .Title}}{{.Title}} — {{end}}{{.AppName}}</title>
-<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/app.css">
+{{if .CSRF}}<meta name="csrf-token" content="{{.CSRF}}">{{end}}
+<link rel="preload" href="{{asset "fonts/inter-400.woff2"}}" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="{{asset "favicon.svg"}}" type="image/svg+xml">
+<link rel="stylesheet" href="{{asset "css/app.css"}}">
+<script src="{{asset "js/webauthn.js"}}" defer></script>
+{{with .Build}}{{if .HasTime}}<script src="{{asset "js/local-time.js"}}" defer></script>{{end}}{{end}}
 {{end}}

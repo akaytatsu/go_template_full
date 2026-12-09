@@ -1,10 +1,12 @@
 # Template Go — Aplicação Web SSR
 
 Template de aplicação web **full-stack em Go**: o binário é o back-end e
-renderiza o front-end no servidor com `html/template`. Inclui login funcional,
-painel autenticado, PostgreSQL/GORM, sessão JWT em cookie `HttpOnly` e proteção
-CSRF. Não há API JSON: todas as respostas são páginas HTML renderizadas no
-servidor.
+renderiza o front-end no servidor com `html/template`. Inclui login com
+**MFA obrigatório** (aplicativo autenticador TOTP ou WebAuthn/Touch ID), painel
+autenticado, administração de usuários, PostgreSQL/GORM, sessão JWT em cookie
+`HttpOnly` e proteção CSRF. Não há API JSON: todas as respostas são páginas HTML
+renderizadas no servidor, exceto os endpoints `/webauthn/*`, exigidos pela API
+`navigator.credentials`.
 
 ## Stack
 
@@ -12,6 +14,7 @@ servidor.
 - **PostgreSQL 16** com **GORM**
 - **html/template** (stdlib) + CSS próprio embutido (`//go:embed`)
 - **JWT HS256** em cookie + **CSRF** double-submit
+- **MFA:** TOTP (`pquerna/otp`) e WebAuthn (`go-webauthn/webauthn`)
 - **bcrypt** (custo 12)
 - **Testes:** `go test` + Testify + GoConvey + mocks (`go.uber.org/mock`)
 - **Docker** multi-stage → distroless static, binário estático
@@ -26,8 +29,9 @@ make up       # sobe app, db e mail (hot reload)
 make logf     # acompanha o log do app
 ```
 
-Acesse **http://localhost:8080**. O serviço de e-mail fica em
-**http://localhost:8025** (Mailpit, reservado para fluxos futuros).
+Acesse **http://localhost:8080**. O Mailpit fica em
+**http://localhost:8025** e recebe os e-mails de ativação de conta e de
+redefinição de senha enviados pela aplicação.
 
 ### Credenciais de exemplo
 
@@ -47,15 +51,70 @@ essa senha é rejeitada — troque `DEFAULT_ADMIN_PASSWORD` e `JWT_SECRET_KEY`
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/health` | `200` com `ok` (usado pelo HEALTHCHECK) |
-| GET | `/static/*` | CSS e favicon embutidos |
+| GET | `/static/{hash}/*` | CSS, JS, fontes e favicon embutidos, com hash de conteúdo |
 | GET | `/` | Redireciona para `/dashboard` ou `/login` |
-| GET | `/login` | Tela de login |
-| POST | `/login` | Autentica e cria a sessão |
-| GET | `/dashboard` | Painel autenticado |
+| GET | `/login` | Tela de login (senha + botão “Login with WebAuth”) |
+| POST | `/login` | Valida a senha e emite o token pendente de MFA; com senha temporária, força a troca |
+| GET/POST | `/activate` | Convite: valida o token no GET e define a senha no POST |
+| GET/POST | `/reset-password` | Redefinição por link: valida no GET e troca a senha no POST |
+| GET/POST | `/password/change` | Troca obrigatória antes do MFA no primeiro login com senha temporária |
+| GET | `/mfa/setup` | Cadastro de TOTP/WebAuthn |
+| GET | `/mfa/verify` | Segundo fator por TOTP ou WebAuthn |
+| GET | `/mfa/totp/setup` | QR code e segredo manual do TOTP |
+| POST | `/mfa/totp/confirm` | Confirma o primeiro código TOTP |
+| POST | `/mfa/verify/totp` | Verifica o TOTP no login |
+| POST | `/webauthn/login/*` | Login sem senha por passkey (JSON) |
+| POST | `/mfa/webauthn/*` | Cadastro/verificação WebAuthn (JSON) |
+| GET | `/dashboard` | Painel autenticado (exige segundo fator) |
+| GET | `/admin/users` | Lista usuários e status de MFA (admin) |
+| GET/POST | `/admin/users/:id/mfa/reset` | Reset de MFA (admin) |
+| GET/POST | `/admin/users/:id/password-email` | Envia o link de redefinição por e-mail (admin) |
+| POST | `/admin/users/:id/activation/resend` | Reenvia o convite de ativação (admin) |
 | POST | `/logout` | Encerra a sessão |
 
 Rotas inexistentes retornam `404` HTML e métodos errados, `405` HTML. As antigas
 rotas de API e de documentação não existem mais.
+
+## MFA (TOTP + WebAuthn)
+
+O segundo fator é obrigatório para todos os usuários:
+
+- **Aplicativo autenticador:** QR code gerado no servidor, código de seis
+  dígitos, janela de ±1 período e anti-replay por contador.
+- **WebAuthn:** Touch ID do macOS ou chave de segurança. Serve como segundo
+  fator depois da senha **e** como login sem senha pelo botão
+  **“Login with WebAuth”** na tela de login.
+
+O usuário pode manter os dois métodos. Somente o administrador reseta MFA, em
+`/admin/users`; não há códigos de recuperação. Trocar `MFA_ENCRYPTION_KEY`
+invalida os segredos TOTP existentes.
+
+**Contexto seguro:** `localhost` sobre HTTP funciona para WebAuthn;
+`127.0.0.1` ou IP de LAN não servem como RP ID. Qualquer outro host exige HTTPS
+e `WEBAUTHN_RP_ID`/`WEBAUTHN_RP_ORIGINS` corretos.
+
+**Limitação:** se o único administrador perder o MFA, a recuperação é manual no
+banco — apague as linhas de `user_totp` e `webauthn_credentials` do usuário e
+incremente `entity_users.mfa_epoch`.
+
+## E-mail, ativação e redefinição
+
+Criar um usuário no admin **não** pede senha: a conta nasce pendente e recebe um
+convite com link válido por 24 horas. O usuário define a senha e segue para o
+cadastro de MFA. O convite pode ser reenviado pelo console do usuário.
+
+O administrador também pode:
+
+- **Enviar link de redefinição** (1 hora): a senha atual continua válida até o
+  link ser usado; ao trocar, as sessões ativas são encerradas.
+- **Gerar senha temporária** (exibida uma vez): o primeiro login com ela passa
+  obrigatoriamente por `/password/change` antes do MFA.
+
+Os dois links usam tokens opacos de 32 bytes, guardados só como SHA-256, com uso
+único e invalidação após troca de senha, desativação ou troca de e-mail. No
+desenvolvimento, os e-mails aparecem no Mailpit (`http://localhost:8025`). Em
+produção, configure `EMAIL_HOST`, `EMAIL_FROM`, `EMAIL_USE_TLS=true` e
+`APP_BASE_URL` (HTTPS); veja o `.env.sample`.
 
 ## Sistema de templates
 
@@ -64,11 +123,23 @@ embutido no binário via `go:embed`:
 
 - `layouts/base.html` — documento base, com o bloco `content`;
 - `partials/` — `head`, `header`, `flash`, `footer`;
-- `pages/` — `login`, `dashboard`, `error`.
+- `pages/` — `login`, `dashboard`, `error`, `mfa_setup`, `mfa_totp`,
+  `mfa_verify`, `admin_users`, `admin_mfa_confirm`.
+
+Há dois scripts same-origin (`defer`, sem inline): `static/js/webauthn.js`,
+consumido pelas telas de login/MFA para as cerimônias `navigator.credentials`, e
+`static/js/local-time.js`, que exibe a hora do build no fuso do navegador no
+rodapé da área logada.
 
 O `web.Renderer` parseia o conjunto comum uma vez e clona por página. A
 renderização acontece num buffer: erros de template viram uma página `500`
 genérica, sem vazar detalhes.
+
+Os assets são servidos em `/static/{hash}/<arquivo>`. O hash é um SHA-256 do
+conteúdo embutido, calculado no boot (`src/web/assets.go`): o mesmo commit gera
+o mesmo hash em qualquer réplica, e qualquer mudança de asset muda a URL. Por
+isso a URL canônica usa `Cache-Control: public, max-age=31536000, immutable`.
+Nos templates, use `{{asset "css/app.css"}}` em vez de escrever o caminho à mão.
 
 Para adicionar uma página: crie o arquivo em `pages/`, registre o nome em
 `pageNames` (`src/web/render.go`) e adicione a rota no grupo HTML
@@ -144,12 +215,20 @@ linha de comando.
 | `COOKIE_SECURE` | Força a flag `Secure` dos cookies (padrão: produção) |
 | `TRUSTED_PROXIES` | CIDRs/IPs de proxies confiáveis, separados por vírgula |
 | `JWT_SECRET_KEY` | Segredo HS256, mínimo de 32 caracteres (placeholders são rejeitados em produção) |
+| `MFA_ENCRYPTION_KEY` | Cifra dos segredos TOTP; em dev deriva do JWT; obrigatória (≥ 32) em produção |
+| `MFA_TOTP_ISSUER` | Emissor exibido no aplicativo autenticador (padrão: `APP_NAME`) |
+| `WEBAUTHN_RP_ID` | Domínio (sem esquema/porta) aceito nas cerimônias; obrigatório em produção |
+| `WEBAUTHN_RP_DISPLAY_NAME` | Nome exibido no prompt biométrico (padrão: `APP_NAME`) |
+| `WEBAUTHN_RP_ORIGINS` | Origens exatas separadas por vírgula; HTTPS em produção |
 | `POSTGRES_*` | Conexão com o banco (`POSTGRES_SSLMODE` padrão: `require` em produção) |
 | `DEFAULT_ADMIN_NAME` | Nome do administrador inicial |
 | `DEFAULT_ADMIN_MAIL` | E-mail do administrador inicial |
 | `DEFAULT_ADMIN_PASSWORD` | Senha do administrador inicial |
 | `LOG_LEVEL`, `GIN_MODE`, `GORM_LOG_LEVEL` | Logging |
-| `EMAIL_*` | Reservado para fluxos futuros |
+| `APP_BASE_URL` | Origem dos links de e-mail (padrão: primeira origem WebAuthn; HTTPS em produção) |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS` | Servidor SMTP; STARTTLS obrigatório em produção |
+| `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Credenciais SMTP; se uma existir, a outra também é obrigatória |
+| `EMAIL_FROM` | Remetente dos e-mails; obrigatório quando `EMAIL_HOST` está definido |
 
 ## Comandos úteis
 
@@ -202,10 +281,19 @@ A aplicação serve HTTP e, em produção, emite cookies `Secure` e HSTS.
 ## Deploy
 
 ```bash
+make build-prod    # constrói com BUILD_VERSION/BUILD_TIME
 make up-prod
 # ou
-docker build -f src/Dockerfile -t template_golang-app:prod src
+docker build -f src/Dockerfile \
+  --build-arg BUILD_VERSION="$(git rev-parse --short=8 HEAD)" \
+  --build-arg BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  -t template_golang-app:prod src
 ```
+
+O rodapé das páginas autenticadas exibe a versão (SHA de 8 caracteres) e a hora
+do build; em desenvolvimento mostra apenas `dev`. `docker compose up` reutiliza
+a imagem existente, então rode `make build-prod` para atualizar os metadados
+exibidos.
 
 A imagem final é `distroless/static-debian13:nonroot`: sem shell, rodando como
 `nonroot`, com healthcheck via `app_bin -healthcheck`. Para produção, defina

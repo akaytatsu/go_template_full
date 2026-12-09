@@ -30,6 +30,11 @@ RUN go install gotest.tools/gotestsum@v1.13.0 && \
 FROM base AS dev
 WORKDIR /app
 
+# O compose fundido repassa os build args de produção; declará-los aqui evita o
+# aviso de argumento não consumido. Em dev o rodapé mostra apenas "dev".
+ARG BUILD_VERSION=""
+ARG BUILD_TIME=""
+
 # Copiar apenas go.mod e go.sum primeiro para cache de dependências
 COPY go.mod go.sum ./
 RUN go mod download

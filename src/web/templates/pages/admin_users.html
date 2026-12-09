@@ -1,0 +1,199 @@
+{{define "content"}}
+{{with .Admin}}
+<section class="admin-page users-ledger-page">
+  <header class="page-head">
+    <div class="page-head-copy">
+      <h1 class="page-title">Usuários</h1>
+      <p class="page-subtitle">
+        {{if or .Query .Status}}
+        Resultados para os filtros atuais.
+        {{else}}
+        Contas, acesso e proteção deste ambiente.
+        {{end}}
+      </p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-primary" href="/admin/users/new">
+        {{template "icon-plus"}}Novo usuário
+      </a>
+    </div>
+  </header>
+
+  <section class="balance-strip" aria-label="Resumo da base de usuários">
+    <div class="balance-cell">
+      <span class="balance-label">Contas</span>
+      <span class="balance-value">{{.Stats.Total}}</span>
+    </div>
+    <div class="balance-cell">
+      <span class="balance-label">Ativas</span>
+      <span class="balance-value balance-value-active">{{.Stats.Active}}</span>
+    </div>
+    <div class="balance-cell">
+      <span class="balance-label">Inativas</span>
+      <span class="balance-value balance-value-inactive">{{.Stats.Inactive}}</span>
+    </div>
+    <div class="balance-cell" title="Contas ativas sem TOTP confirmado nem WebAuthn">
+      <span class="balance-label">Sem 2º fator</span>
+      <span class="balance-value balance-value-warning">{{.Stats.WithoutMFA}}</span>
+    </div>
+  </section>
+
+  <section class="panel ledger-panel">
+    <h2 class="sr-only">Lista de usuários</h2>
+
+    <form method="get" action="/admin/users" class="table-toolbar" role="search">
+      <div class="toolbar-search">
+        <label class="sr-only" for="q">Buscar por nome ou e-mail</label>
+        <span class="input-icon" aria-hidden="true">{{template "icon-search"}}</span>
+        <input id="q" name="q" type="search" value="{{.Query}}"
+               placeholder="Buscar por nome ou e-mail"
+               autocomplete="off" spellcheck="false">
+      </div>
+      <div class="toolbar-field">
+        <label class="sr-only" for="status">Status</label>
+        <select id="status" name="status">
+          <option value="" {{if eq .Status ""}}selected{{end}}>Todos os status</option>
+          <option value="active" {{if eq .Status "active"}}selected{{end}}>Ativos</option>
+          <option value="inactive" {{if eq .Status "inactive"}}selected{{end}}>Inativos</option>
+          <option value="pending" {{if eq .Status "pending"}}selected{{end}}>Pendentes</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-secondary">Filtrar</button>
+      {{if or .Query .Status}}
+      <a class="btn btn-ghost" href="/admin/users">Limpar</a>
+      {{end}}
+    </form>
+
+    <div class="table-wrap">
+      <table class="data-table ledger-table">
+        <thead>
+          <tr>
+            <th scope="col" class="col-id">Nº</th>
+            <th scope="col">Conta</th>
+            <th scope="col" class="col-role">Papel</th>
+            <th scope="col" class="col-access">Acesso</th>
+            <th scope="col" class="col-protection">Proteção</th>
+            <th scope="col" class="col-updated">Atualizada</th>
+            <th scope="col" class="cell-actions">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Users}}
+          <tr class="ledger-row {{if not .Active}}is-inactive{{else if not .MFAConfirmed}}is-unprotected{{else}}is-protected{{end}}">
+            <td class="cell-id" data-label="Nº">
+              <span class="acct-number">#{{printf "%04d" .ID}}</span>
+            </td>
+            <td class="cell-account">
+              <div class="user-cell">
+                <span class="avatar" aria-hidden="true">{{initials .Name}}</span>
+                <span class="user-cell-copy">
+                  <a class="user-cell-name" href="/admin/users/{{.ID}}">{{.Name}}</a>
+                  <span class="user-cell-email">{{.Email}}</span>
+                </span>
+              </div>
+            </td>
+            <td data-label="Papel" class="cell-role">{{if .IsAdmin}}Administrador{{else}}Usuário{{end}}</td>
+            <td data-label="Acesso" class="cell-access">
+              {{if .ActivationPending}}
+              <span class="badge badge-warning">Pendente</span>
+              {{else}}
+              <span class="state-mark {{if .Active}}is-active{{else}}is-inactive{{end}}">
+                <span class="state-square" aria-hidden="true"></span>{{if .Active}}Ativo{{else}}Inativo{{end}}
+              </span>
+              {{end}}
+            </td>
+            <td data-label="Proteção" class="cell-protection">
+              {{if .MFAConfirmed}}
+              <span class="factor-codes">
+                {{if .TOTPConfirmed}}<span class="factor-code">TOTP</span>{{end}}
+                {{if and .TOTPConfirmed (gt .WebAuthnCount 0)}}<span class="factor-separator" aria-hidden="true">·</span>{{end}}
+                {{if gt .WebAuthnCount 0}}<span class="factor-code">WebAuthn</span>{{end}}
+              </span>
+              {{else}}
+              <span class="factor-code is-unprotected">Sem 2º fator</span>
+              {{end}}
+            </td>
+            <td data-label="Atualizada" class="cell-updated">
+              <time class="ledger-date" datetime="{{.UpdatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatDateTime .UpdatedAt}}</time>
+            </td>
+            <td data-label="Ações" class="cell-actions">
+              <div class="row-actions">
+                {{if .Active}}
+                  {{if .IsSelf}}
+                  <span class="row-self">Sua conta</span>
+                  {{else}}
+                  <a class="btn btn-secondary btn-sm row-action" href="/admin/users/{{.ID}}/deactivate">Desativar</a>
+                  {{end}}
+                {{else}}
+                <form method="post" action="/admin/users/{{.ID}}/activate" class="row-action-form">
+                  <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+                  <input type="hidden" name="return" value="list">
+                  <button type="submit" class="btn btn-secondary btn-sm row-action">Reativar</button>
+                </form>
+                {{end}}
+                <a class="row-open" href="/admin/users/{{.ID}}">Abrir{{template "icon-chevron-right"}}</a>
+              </div>
+            </td>
+          </tr>
+          {{else}}
+          <tr class="ledger-empty-row">
+            <td colspan="7">
+              <div class="ledger-empty">
+                <span class="ledger-empty-mark" aria-hidden="true">{{if or .Query .Status}}—{{else}}0{{end}}</span>
+                <div class="ledger-empty-copy">
+                  <p class="ledger-empty-title">
+                    {{if or .Query .Status}}
+                    Nenhuma conta corresponde aos filtros.
+                    {{else}}
+                    A base ainda está vazia.
+                    {{end}}
+                  </p>
+                  <p class="ledger-empty-text">
+                    {{if or .Query .Status}}
+                    Ajuste a busca ou o status para voltar ao registro completo.
+                    {{else}}
+                    Crie a primeira conta para começar a registrar acessos e fatores.
+                    {{end}}
+                  </p>
+                  {{if or .Query .Status}}
+                  <a class="btn btn-secondary btn-sm" href="/admin/users">Limpar filtros</a>
+                  {{else}}
+                  <a class="btn btn-primary btn-sm" href="/admin/users/new">Criar a primeira conta</a>
+                  {{end}}
+                </div>
+              </div>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="panel-footer">
+      <p class="table-summary">
+        {{if gt .Total 0}}
+        Mostrando {{.RangeStart}}–{{.RangeEnd}} de {{.Total}}
+        {{else}}
+        Sem resultados
+        {{end}}
+      </p>
+      {{if or .HasPrev .HasNext}}
+      <nav class="pagination" aria-label="Paginação de usuários">
+        {{if .HasPrev}}
+        <a class="btn btn-secondary btn-sm" href="/admin/users?q={{urlquery .Query}}&amp;status={{urlquery .Status}}&amp;page={{.PrevPage}}">
+          {{template "icon-arrow-left"}}Anterior
+        </a>
+        {{end}}
+        <span class="page-indicator">Página {{.PageNumber}}</span>
+        {{if .HasNext}}
+        <a class="btn btn-secondary btn-sm" href="/admin/users?q={{urlquery .Query}}&amp;status={{urlquery .Status}}&amp;page={{.NextPage}}">
+          Próxima{{template "icon-chevron-right"}}
+        </a>
+        {{end}}
+      </nav>
+      {{end}}
+    </footer>
+  </section>
+</section>
+{{end}}
+{{end}}

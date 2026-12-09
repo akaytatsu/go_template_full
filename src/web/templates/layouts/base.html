@@ -5,13 +5,43 @@
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+{{if .User}}
+<div class="app-shell">
+  {{template "sidebar" .}}
+  <div class="app-body">
+    <main id="conteudo" class="app-main">
+      {{template "flash" .}}
+      {{template "content" .}}
+    </main>
+    <footer class="app-footer">
+      <span>{{.AppName}}</span>
+      <span class="app-footer-meta">
+        <span>{{year}}</span>
+        {{with .Build}}
+        <span class="app-footer-build">
+          {{if .Dev}}
+          · dev
+          {{else}}
+          · versão <code>{{.Version}}</code>
+          {{if .HasTime}}
+          · build <time datetime="{{.DateTimeISO}}" data-local-time>{{.TimeFallback}}</time>
+          {{end}}
+          {{end}}
+        </span>
+        {{end}}
+      </span>
+    </footer>
+  </div>
+</div>
+{{else}}
 {{template "header" .}}
 <div class="page">
 {{template "flash" .}}
 <main id="conteudo" class="site-main">
-{{block "content" .}}{{end}}
+{{template "content" .}}
 </main>
 </div>
 {{template "footer" .}}
+{{end}}
 </body>
 </html>{{end}}

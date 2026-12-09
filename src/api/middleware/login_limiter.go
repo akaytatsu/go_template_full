@@ -68,6 +68,25 @@ func (l *LoginRateLimiter) Middleware(renderer *web.Renderer) gin.HandlerFunc {
 	}
 }
 
+// MiddlewareJSON é a variante para os endpoints WebAuthn: mesma janela por IP,
+// porém a chave é prefixada para separar o orçamento de cada fluxo e a resposta
+// é JSON.
+func (l *LoginRateLimiter) MiddlewareJSON(prefix string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !l.allow(prefix+"|"+c.ClientIP(), time.Now()) {
+			c.Header("Retry-After", strconv.Itoa(int(l.window.Seconds())))
+			c.Header("Cache-Control", "no-store")
+			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
+				"error": "Muitas tentativas. Aguarde um instante.",
+			})
+
+			return
+		}
+
+		c.Next()
+	}
+}
+
 func (l *LoginRateLimiter) allow(ip string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()

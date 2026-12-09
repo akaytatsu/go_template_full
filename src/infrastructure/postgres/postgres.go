@@ -24,7 +24,12 @@ func Connect() *gorm.DB {
 func Migrations() error {
 	db := Connect()
 
-	return db.AutoMigrate(&entity.EntityUser{})
+	return db.AutoMigrate(
+		&entity.EntityUser{},
+		&entity.EntityUserTOTP{},
+		&entity.EntityWebAuthnCredential{},
+		&entity.EntityUserActionToken{},
+	)
 }
 
 // buildDSN monta a string de conexão. O sslmode vem da configuração: sem TLS

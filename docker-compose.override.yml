@@ -46,8 +46,8 @@ services:
       retries: 5
 
   # mailhog/mailhog está sem manutenção desde 2020; Mailpit é o substituto
-  # direto e usa as mesmas portas (1025 SMTP, 8025 UI). Reservado para fluxos
-  # futuros de e-mail; o login atual não envia mensagens.
+  # direto e usa as mesmas portas (1025 SMTP, 8025 UI). Recebe os e-mails de
+  # ativação de conta e de redefinição de senha no desenvolvimento.
   mail:
     image: axllent/mailpit:v1.31.1
     ports:
