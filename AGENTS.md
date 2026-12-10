@@ -36,6 +36,7 @@ make log            # Últimas 200 linhas do app
 make sh             # Shell no container (ex.: make sh app)
 make generate       # Regenera os mocks (go generate ./...)
 make test           # Roda os testes no container
+make test-slowest   # Sem cache: tempo total + os 20 testes mais lentos
 make coverage       # Cobertura
 make fmt            # [container] Formata com gofumpt + goimports
 make lint-fix       # [container] Formata e aplica as correções automáticas
@@ -402,3 +403,60 @@ cd src && go test ./... -count=1
 Os testes usam `httptest` + mocks (`go.uber.org/mock`) e `embed.FS`; não exigem
 Docker nem banco real. O mailer é testado contra um servidor SMTP falso em
 `127.0.0.1`, e os templates de e-mail são renderizados por `web.EmailRenderer`.
+
+### Testes rápidos — regra inegociável
+
+**Os testes devem ser os mais rápidos possíveis, sem nenhum gargalo.** Teste
+lento deixa de ser rodado, e teste que não roda não protege nada. Isto vale
+para todo código novo e para projetos derivados deste template.
+
+**Orçamento de tempo** (medido com `make test-slowest`, sem cache, cache de
+build aquecido): suíte completa em **até 5 s** de relógio (hoje ~2,5 s, quase
+tudo compilação/linkedição); **nenhum teste acima de 100 ms** e nenhum pacote
+acima de 1 s de execução. Estourou? Otimize, divida ou remova o teste no mesmo
+PR; não há exceção "porque é de integração".
+
+Regras concretas:
+
+- **Proibido `time.Sleep` real** (e `time.After`/timers longos) em testes.
+  Sincronize com canais, `sync.WaitGroup`, `require.Eventually` com intervalo de
+  poucos ms, ou injete um relógio/`now func() time.Time` falso. Intervalos,
+  TTLs e backoffs de produção nunca valem em teste: injete valores curtos.
+- **Proibida rede externa.** Nada de internet, APIs de terceiros ou DNS real.
+  Use `httptest`, mocks (`go.uber.org/mock`) e servidores falsos em
+  `127.0.0.1` (como o do mailer). Retries/backoff reais também são mockados.
+- **Escopo de setup:** o que é caro roda uma vez por processo (`TestMain` ou
+  `sync.Once`), não por teste: migração/AutoMigrate, carga de templates, chaves
+  e segredos gerados. Prefira construir dependências baratas dentro do teste a
+  compartilhar estado mutável. Se um teste precisar de Postgres, use
+  transação com rollback por teste (ou schema temporário), nunca recriar o
+  banco; o Postgres de teste roda com `fsync=off`/`synchronous_commit=off`.
+- **Proibido `TRUNCATE`/`DROP`/`DELETE` sem `WHERE` em tabelas compartilhadas**
+  e qualquer escrita destrutiva no banco de desenvolvimento (`db` do compose).
+  Teste só mexe em dados que ele mesmo criou, dentro de transação com rollback.
+- **Paralelismo:** use `t.Parallel()` sempre que o teste não toque estado
+  global. Não combine com `t.Setenv` (panica) nem com escrita em globais como
+  `config.EnvironmentVariables`; quando precisar de global, não paralelize
+  aquele teste e restaure o valor com `t.Cleanup`.
+- **bcrypt barato em teste:** `entity` usa `bcrypt.MinCost` automaticamente
+  quando o binário é de teste (`testing.Testing()`), avaliado na inicialização
+  do pacote; produção segue com custo 12 (`productionBcryptCost`), protegido por
+  um único teste. Não crie outro hash de custo real em teste e não gere hashes
+  por teste quando uma constante serve. O mesmo vale para chaves RSA/JWT:
+  gere uma vez ou use fixtures.
+- **Sem inicialização cara em nível de pacote** que o teste não precise.
+- Testes lentos devem ser **otimizados, divididos ou removidos** (justifique a
+  remoção no PR); nunca marcados com `t.Skip` para ganhar tempo, e sem reduzir
+  cobertura real.
+
+Como medir:
+
+```bash
+make test-slowest   # sem cache: tempo total + 20 testes mais lentos (>=50ms)
+```
+
+O compose de dev mantém o cache de build do Go em um volume
+(`go-build-cache`); sem ele cada container recompilava tudo (~65 s contra
+~2,5 s com o cache). Meça sempre com `-count=1`: o cache de resultados do Go
+esconde a lentidão. Ao revisar um PR, rode `make test-slowest` e confira o
+orçamento.
