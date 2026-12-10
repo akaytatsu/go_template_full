@@ -1,6 +1,9 @@
 volumes:
   data:
   go-cache:
+  # Cache de build/teste do Go. Sem ele, todo `docker compose up` recria o
+  # container e recompila a stdlib e as dependências (~50 s na 1ª execução).
+  go-build-cache:
 
 services:
   app:
@@ -17,6 +20,7 @@ services:
     volumes:
       - ./src:/app
       - go-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
     environment:
       - ENV=dev
     healthcheck:

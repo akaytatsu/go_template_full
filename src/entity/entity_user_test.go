@@ -92,12 +92,19 @@ func TestEntityUser_UpdatePasswordRejectsInvalid(t *testing.T) {
 	}
 }
 
-func TestEntityUser_GeneratePasswordUsesCost12(t *testing.T) {
-	hash, err := entity.GeneratePassword("senha-valida")
+// Em produção o custo é 12; nos testes o custo cai para o mínimo (ver
+// bcryptCost). Este teste paga um único hash de custo 12 para garantir que a
+// constante de produção não regrida, e confirma que o atalho de teste vale.
+func TestEntityUser_ProductionPasswordCostIs12(t *testing.T) {
+	hash, err := entity.GeneratePasswordProductionCost("senha-valida")
 	require.NoError(t, err)
 
 	// O prefixo $2a$12$ (ou $2b$12$) indica custo 12.
 	assert.Regexp(t, `^\$2[aby]\$12\$`, hash)
+
+	cheap, err := entity.GeneratePassword("senha-valida")
+	require.NoError(t, err)
+	assert.Regexp(t, `^\$2[aby]\$04\$`, cheap, "testes usam bcrypt.MinCost")
 }
 
 func TestEntityUser_ValidateToken(t *testing.T) {

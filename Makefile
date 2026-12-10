@@ -142,6 +142,9 @@ generate: ## Regenera os mocks (go:generate)
 test: ## [container] Roda todos os testes
 	$(COMPOSE) exec app gotestsum
 
+test-slowest: ## [container] Roda sem cache e lista os 20 testes mais lentos e o total
+	$(COMPOSE) exec app bash -c 'time gotestsum --format pkgname --jsonfile /tmp/test.json -- -count=1 ./... && gotestsum tool slowest --jsonfile /tmp/test.json --num 20 --threshold 50ms'
+
 test-watch: ## [container] Roda os testes em modo watch
 	$(COMPOSE) exec app gotestsum --watch
 
@@ -251,7 +254,7 @@ clean-trivy-cache: ## Limpa o cache do Trivy
 
 .PHONY: help init install_deps _ensure_env up build-prod up-prod stop down restart status \
 	_rebuild sh run dev-user log logf logs logger dep_install auto_install mod_tidy \
-	update-deps generate test test-watch test-watch-web coverage _lint_cache \
+	update-deps generate test test-slowest test-watch test-watch-web coverage _lint_cache \
 	fmt lint-fix lint-check lint impeccable-install impeccable-detect \
 	impeccable-detect-url chown_project vulncheck security-scan \
 	security-scan-blocking security-scan-json security-scan-table \

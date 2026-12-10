@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"testing"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -60,9 +61,9 @@ const (
 	// mfaPendingDuration é a janela para concluir o segundo fator.
 	mfaPendingDuration = 5 * time.Minute
 
-	// bcryptCost sobe o custo de 10 (padrão) para 12. Hashes antigos, gravados
-	// com custo 10, continuam verificando normalmente.
-	bcryptCost = 12
+	// productionBcryptCost sobe o custo de 10 (padrão) para 12. Hashes antigos,
+	// gravados com custo 10, continuam verificando normalmente.
+	productionBcryptCost = 12
 
 	// maxPasswordBytes é o teto do bcrypt: acima de 72 bytes a senha é
 	// truncada silenciosamente, então rejeitamos em vez de aceitar um recorte.
@@ -403,8 +404,26 @@ func randomTokenID() (string, error) {
 	return hex.EncodeToString(buf), nil
 }
 
+// bcryptCost é o custo efetivo do bcrypt. Em produção é sempre
+// productionBcryptCost. Somente dentro de um binário de teste (testing.Testing)
+// cai para bcrypt.MinCost: o custo 12 leva ~250 ms por hash e dominava a suíte
+// (cada hash/verificação de senha). É avaliado na inicialização do pacote, para
+// valer também para variáveis de pacote que hasheiam no init (ex.: o hash
+// "dummy" do login). Binários normais nunca entram nesse ramo.
+var bcryptCost = func() int {
+	if testing.Testing() {
+		return bcrypt.MinCost
+	}
+
+	return productionBcryptCost
+}()
+
 func GeneratePassword(raw string) (string, error) {
-	hash, err := bcrypt.GenerateFromPassword([]byte(raw), bcryptCost)
+	return generatePasswordWithCost(raw, bcryptCost)
+}
+
+func generatePasswordWithCost(raw string, cost int) (string, error) {
+	hash, err := bcrypt.GenerateFromPassword([]byte(raw), cost)
 	if err != nil {
 		return "", err
 	}
