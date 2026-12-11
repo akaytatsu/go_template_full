@@ -46,6 +46,7 @@ type IUsecaseMFA interface {
 	FinishLogin(user *entity.EntityUser, session webauthn.SessionData, r *http.Request) (*webauthn.Credential, error)
 	BeginDiscoverableLogin() (*protocol.CredentialAssertion, *webauthn.SessionData, error)
 	FinishDiscoverableLogin(session webauthn.SessionData, r *http.Request) (*entity.EntityUser, *webauthn.Credential, error)
+	ListWebAuthnCredentials(userID int) ([]entity.WebAuthnCredentialInfo, error)
 
 	MFAStatus(userID int) (entity.MFAStatus, error)
 	MFAConfirmed(userID int) (bool, error)

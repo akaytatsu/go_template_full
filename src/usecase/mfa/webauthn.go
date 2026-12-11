@@ -2,6 +2,7 @@ package mfa
 
 import (
 	"app/entity"
+	"encoding/hex"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -59,6 +60,68 @@ func (u *UseCaseMFA) credentialsForUser(userID int) ([]webauthn.Credential, erro
 	}
 
 	return creds, nil
+}
+
+// knownAuthenticators mapeia os AAGUIDs mais comuns de provedores de passkey
+// (lista comunitária passkey-authenticator-aaguids) para um nome legível.
+var knownAuthenticators = map[string]string{
+	"fbfc3007154e4ecc8c0b6e020557d7bd": "Keychain do iCloud",
+	"dd4ec289e01d41c9bb8970fa845d4bf2": "Keychain do iCloud",
+	"ea9b8d664d011d213ce4b6b48cb575d4": "Gerenciador de Senhas do Google",
+	"adce000235bcc60a648b0b25f1f05503": "Chrome no Mac",
+	"08987058cadc4b81b6e130de50dcbe96": "Windows Hello",
+	"9ddd1817af5a4672a2b93e3dd95000a9": "Windows Hello",
+	"6028b017b1d44c02b4b3afcdafc96bb2": "Windows Hello",
+	"bada5566a7aa401fbd9645619a55120d": "1Password",
+	"d548826e79b4db40a3d811116f7e8349": "Bitwarden",
+}
+
+// defaultAuthenticatorName cobre AAGUID zerado (o Safari, por exemplo, não o
+// informa sem atestação) ou desconhecido.
+const defaultAuthenticatorName = "Chave de acesso"
+
+func authenticatorName(aaguid []byte) string {
+	if name, ok := knownAuthenticators[hex.EncodeToString(aaguid)]; ok {
+		return name
+	}
+
+	return defaultAuthenticatorName
+}
+
+// ListWebAuthnCredentials descreve as credenciais do usuário: provedor (pelo
+// AAGUID), se é sincronizável entre aparelhos (flag BE) e as datas de
+// cadastro e último uso.
+func (u *UseCaseMFA) ListWebAuthnCredentials(userID int) ([]entity.WebAuthnCredentialInfo, error) {
+	rows, err := u.repo.ListCredentials(userID)
+	if err != nil {
+		return nil, err
+	}
+
+	list := make([]entity.WebAuthnCredentialInfo, 0, len(rows))
+
+	for _, row := range rows {
+		var credential webauthn.Credential
+
+		if err := json.Unmarshal(row.CredentialJSON, &credential); err != nil {
+			return nil, entity.ErrInvalidCredential
+		}
+
+		info := entity.WebAuthnCredentialInfo{
+			ID:        row.ID,
+			Provider:  authenticatorName(credential.Authenticator.AAGUID),
+			Synced:    credential.Flags.BackupEligible,
+			CreatedAt: row.CreatedAt,
+		}
+
+		// O UpdatedAt só muda numa asserção bem-sucedida.
+		if row.UpdatedAt.After(row.CreatedAt) {
+			info.LastUsedAt = row.UpdatedAt
+		}
+
+		list = append(list, info)
+	}
+
+	return list, nil
 }
 
 func adapterFor(user *entity.EntityUser, creds []webauthn.Credential) webauthn.User {

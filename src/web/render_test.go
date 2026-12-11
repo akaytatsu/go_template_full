@@ -374,3 +374,58 @@ func TestRender_MFASetupLoggedKeepsProtectionRail(t *testing.T) {
 	assert.Contains(t, body, "access-steps")
 	assert.NotContains(t, body, "access-account")
 }
+
+func TestRender_MFASetupListsCredentialsWithSyncState(t *testing.T) {
+	w := httptest.NewRecorder()
+	view := web.NewUserView(entity.EntityUser{ID: 1, Name: "Root", Email: "root@root.com"})
+	created := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+
+	newRenderer(t).Render(w, http.StatusOK, "mfa_setup", web.PageData{
+		Title: "Segurança",
+		User:  &view,
+		CSRF:  "tok",
+		MFA: &web.MFAView{
+			WebAuthnCount: 2,
+			UserName:      "Root",
+			Credentials: web.NewWebAuthnCredentialViews([]entity.WebAuthnCredentialInfo{
+				{ID: 1, Provider: "Chrome no Mac", CreatedAt: created},
+				{ID: 2, Provider: "Keychain do iCloud", Synced: true, CreatedAt: created, LastUsedAt: created.Add(time.Hour)},
+			}),
+		},
+	})
+
+	body := w.Body.String()
+
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, body, `aria-label="Credenciais cadastradas"`)
+	assert.Contains(t, body, "Chrome no Mac")
+	assert.Contains(t, body, "Somente neste dispositivo")
+	assert.Contains(t, body, "Keychain do iCloud")
+	assert.Contains(t, body, "Sincronizada")
+	assert.Contains(t, body, "último uso em 01/12/2026 11:00")
+	assert.Contains(t, body, "credential-note")
+}
+
+func TestRender_MFASetupSyncedCredentialsHideDeviceNote(t *testing.T) {
+	w := httptest.NewRecorder()
+	view := web.NewUserView(entity.EntityUser{ID: 1, Name: "Root", Email: "root@root.com"})
+
+	newRenderer(t).Render(w, http.StatusOK, "mfa_setup", web.PageData{
+		Title: "Segurança",
+		User:  &view,
+		CSRF:  "tok",
+		MFA: &web.MFAView{
+			WebAuthnCount: 1,
+			Credentials: web.NewWebAuthnCredentialViews([]entity.WebAuthnCredentialInfo{
+				{ID: 1, Provider: "Keychain do iCloud", Synced: true, CreatedAt: time.Now()},
+			}),
+		},
+	})
+
+	body := w.Body.String()
+
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, body, "Sincronizada")
+	assert.NotContains(t, body, "credential-note")
+	assert.NotContains(t, body, "Somente neste dispositivo")
+}

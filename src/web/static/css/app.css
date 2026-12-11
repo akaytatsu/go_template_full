@@ -700,6 +700,17 @@ samp {
   overflow-wrap: anywhere;
 }
 
+.auth-hint {
+  margin: 8px 0 0;
+  text-align: center;
+  color: var(--on-surface-variant);
+  font-size: var(--text-label-sm);
+}
+
+.auth-hint + .alert {
+  margin-top: 12px;
+}
+
 .auth-help {
   margin: 22px 0 0;
   text-align: center;
@@ -2053,6 +2064,57 @@ samp {
 
 .factor-panel-error {
   margin: 14px 0 0;
+}
+
+.credential-list {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.credential {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ghost-border);
+  border-radius: var(--radius-sm);
+}
+
+.credential-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.credential-provider {
+  color: var(--on-surface);
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+}
+
+.credential-meta {
+  color: var(--on-surface-variant);
+  font-size: var(--text-label-sm);
+  line-height: 1.4;
+}
+
+.credential .badge {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.credential-note {
+  max-width: 56ch;
+  margin: 10px 0 0;
+  color: var(--on-surface-variant);
+  font-size: var(--text-label-sm);
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .security-note {

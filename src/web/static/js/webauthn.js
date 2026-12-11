@@ -154,8 +154,16 @@
     box.hidden = true;
   }
 
-  function friendlyError(error) {
+  function friendlyError(error, flow) {
     if (error && error.name === "NotAllowedError") {
+      // No login sem senha, o navegador devolve o mesmo erro quando não há
+      // nenhuma passkey deste site no aparelho (comum no iPhone quando a
+      // passkey do Mac não está no Keychain do iCloud).
+      if (flow === "login") {
+        return "Nenhuma passkey deste site neste aparelho, ou a operação foi cancelada. " +
+          "Entre com e-mail e senha e cadastre uma passkey neste aparelho em Segurança.";
+      }
+
       return "Operação cancelada ou tempo esgotado. Tente novamente.";
     }
     if (error && error.name === "InvalidStateError") {
@@ -204,7 +212,7 @@
     }).then(function (result) {
       window.location.assign((result && result.redirect) || "/dashboard");
     }).catch(function (error) {
-      showError(button, friendlyError(error));
+      showError(button, friendlyError(error, flow));
     }).finally(function () {
       button.disabled = false;
     });

@@ -275,7 +275,7 @@ func TestLoginPageShowsWebAuthnButton(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, w.Code)
 	body := w.Body.String()
-	assert.Contains(t, body, "Login with WebAuth")
+	assert.Contains(t, body, "Entrar com passkey")
 	assert.Contains(t, body, `id="webauthn-login"`)
 	assert.Contains(t, body, `name="csrf-token"`)
 }

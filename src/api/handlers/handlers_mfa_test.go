@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -159,4 +160,77 @@ func TestTOTPQR_ReturnsPNGWithoutCache(t *testing.T) {
 	assert.Equal(t, "image/png", w.Header().Get("Content-Type"))
 	assert.Equal(t, "no-store", w.Header().Get("Cache-Control"))
 	assert.NotEmpty(t, w.Body.Bytes())
+}
+
+func TestSetupPage_ListsCredentialsForVerifiedSession(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	user := entity.EntityUser{ID: 5, Name: "Ana", Email: "user@example.com", Active: true, MFAVerified: true}
+
+	mfaUsecase := mocks.NewMockIUsecaseMFA(ctrl)
+	mfaUsecase.EXPECT().MFAStatus(5).Return(entity.MFAStatus{WebAuthnCount: 1}, nil)
+	mfaUsecase.EXPECT().ListWebAuthnCredentials(5).Return([]entity.WebAuthnCredentialInfo{
+		{ID: 1, Provider: "Chrome no Mac", CreatedAt: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)},
+	}, nil)
+
+	h := handlers.NewMFAHandlers(mfaUsecase, newRenderer(t))
+
+	r := gin.New()
+	r.Use(middleware.CSRF(newRenderer(t)))
+	r.GET("/mfa/setup", mfaFlowMiddleware(user), h.SetupPage)
+
+	w := get(t, r, "/mfa/setup")
+
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Body.String(), "Chrome no Mac")
+	assert.Contains(t, w.Body.String(), "Somente neste dispositivo")
+}
+
+// Falha ao listar não derruba a página: a lista apenas some.
+func TestSetupPage_CredentialListErrorStillRenders(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	user := entity.EntityUser{ID: 5, Name: "Ana", Email: "user@example.com", Active: true, MFAVerified: true}
+
+	mfaUsecase := mocks.NewMockIUsecaseMFA(ctrl)
+	mfaUsecase.EXPECT().MFAStatus(5).Return(entity.MFAStatus{WebAuthnCount: 1}, nil)
+	mfaUsecase.EXPECT().ListWebAuthnCredentials(5).Return(nil, entity.ErrInvalidCredential)
+
+	h := handlers.NewMFAHandlers(mfaUsecase, newRenderer(t))
+
+	r := gin.New()
+	r.Use(middleware.CSRF(newRenderer(t)))
+	r.GET("/mfa/setup", mfaFlowMiddleware(user), h.SetupPage)
+
+	w := get(t, r, "/mfa/setup")
+
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.NotContains(t, w.Body.String(), "credential-list")
+}
+
+// No fluxo pendente (senha sem segundo fator) a lista não é consultada; o
+// mock estrito falha se ListWebAuthnCredentials for chamado.
+func TestSetupPage_PendingFlowSkipsCredentialList(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	user := entity.EntityUser{ID: 5, Email: "user@example.com", Active: true}
+
+	mfaUsecase := mocks.NewMockIUsecaseMFA(ctrl)
+	mfaUsecase.EXPECT().MFAStatus(5).Return(entity.MFAStatus{}, nil)
+
+	h := handlers.NewMFAHandlers(mfaUsecase, newRenderer(t))
+
+	r := gin.New()
+	r.Use(middleware.CSRF(newRenderer(t)))
+	r.GET("/mfa/setup", func(c *gin.Context) {
+		c.Set(middleware.ContextMFAFlowKey, middleware.MFAFlow{User: user, FromSession: false})
+	}, h.SetupPage)
+
+	w := get(t, r, "/mfa/setup")
+
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.NotContains(t, w.Body.String(), "credential-list")
 }

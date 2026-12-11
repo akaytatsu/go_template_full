@@ -99,17 +99,44 @@
               {{end}}
             </div>
             <p class="factor-panel-text">
-              Use o Touch ID do Mac ou uma chave de segurança. Também funciona como
-              login rápido, sem senha.
+              Use Face ID, Touch ID ou uma chave de segurança. Também funciona como
+              login rápido, sem senha. Cadastre em cada aparelho que não
+              sincroniza passkeys pelo Keychain do iCloud ou pelo Google.
             </p>
           </div>
         </div>
+        {{if .Credentials}}
+        <ul class="credential-list" aria-label="Credenciais cadastradas">
+          {{range .Credentials}}
+          <li class="credential">
+            <span class="credential-copy">
+              <span class="credential-provider">{{.Provider}}</span>
+              <span class="credential-meta">
+                Cadastrada em {{formatDate .CreatedAt}}{{if not (isZeroTime .LastUsedAt)}} · último uso em {{formatDateTime .LastUsedAt}}{{end}}
+              </span>
+            </span>
+            {{if .Synced}}
+            <span class="badge badge-success">Sincronizada</span>
+            {{else}}
+            <span class="badge badge-warning">Somente neste dispositivo</span>
+            {{end}}
+          </li>
+          {{end}}
+        </ul>
+        {{if .HasDeviceBoundCredential}}
+        <p class="credential-note">
+          Uma credencial "somente neste dispositivo" não aparece em outros
+          aparelhos. Para entrar com Face ID no iPhone, entre nele com senha e
+          código e toque em Adicionar credencial.
+        </p>
+        {{end}}
+        {{end}}
         <div class="factor-panel-foot">
           <span class="factor-panel-meta">
             {{if gt .WebAuthnCount 0}}
               {{if eq .WebAuthnCount 1}}1 credencial cadastrada{{else}}{{.WebAuthnCount}} credenciais cadastradas{{end}}
             {{else}}
-              Touch ID · Chave física
+              Face ID · Touch ID · Chave física
             {{end}}
           </span>
           <button type="button"

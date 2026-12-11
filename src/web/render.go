@@ -49,6 +49,45 @@ type MFAView struct {
 	UserName      string
 	UserEmail     string
 	Pending       bool
+	// Credentials só é preenchida na página de segurança com sessão ativa.
+	Credentials []WebAuthnCredentialView
+}
+
+// WebAuthnCredentialView descreve uma credencial WebAuthn na página de
+// segurança, sem o ID da credencial nem a chave pública.
+type WebAuthnCredentialView struct {
+	Provider   string
+	Synced     bool
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+}
+
+// NewWebAuthnCredentialViews converte o resumo do usecase para a view.
+func NewWebAuthnCredentialViews(list []entity.WebAuthnCredentialInfo) []WebAuthnCredentialView {
+	views := make([]WebAuthnCredentialView, 0, len(list))
+
+	for _, item := range list {
+		views = append(views, WebAuthnCredentialView{
+			Provider:   item.Provider,
+			Synced:     item.Synced,
+			CreatedAt:  item.CreatedAt,
+			LastUsedAt: item.LastUsedAt,
+		})
+	}
+
+	return views
+}
+
+// HasDeviceBoundCredential indica que ao menos uma credencial não sincroniza
+// entre aparelhos; a página usa isso para orientar o cadastro em cada um.
+func (v MFAView) HasDeviceBoundCredential() bool {
+	for _, credential := range v.Credentials {
+		if !credential.Synced {
+			return true
+		}
+	}
+
+	return false
 }
 
 // ActiveFactorCount devolve quantos métodos de segundo fator estão ativos.

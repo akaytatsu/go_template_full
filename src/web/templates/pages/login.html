@@ -32,9 +32,11 @@
       <button type="button" id="webauthn-login" class="btn btn-ghost btn-block"
               data-begin-url="/webauthn/login/begin"
               data-finish-url="/webauthn/login/finish"
+              aria-describedby="webauthn-login-hint"
               data-next="{{.Next}}">
-        Login with WebAuth
+        Entrar com passkey
       </button>
+      <p class="auth-hint" id="webauthn-login-hint">Face ID, Touch ID ou chave de segurança.</p>
       <div class="alert alert-error" role="alert" data-webauthn-error hidden></div>
     </div>
     <p class="auth-help">Problemas para entrar? Contate o administrador.</p>

@@ -41,3 +41,13 @@ type MFAStatus struct {
 func (s MFAStatus) Confirmed() bool {
 	return s.TOTPConfirmed || s.WebAuthnCount > 0
 }
+
+// WebAuthnCredentialInfo resume uma credencial WebAuthn para exibição ao
+// próprio usuário. Não carrega o ID da credencial nem a chave pública.
+type WebAuthnCredentialInfo struct {
+	ID         uint
+	Provider   string
+	Synced     bool
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+}

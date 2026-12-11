@@ -183,6 +183,21 @@ func (mr *MockIUsecaseMFAMockRecorder) GetTOTPQR(userID any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTOTPQR", reflect.TypeOf((*MockIUsecaseMFA)(nil).GetTOTPQR), userID)
 }
 
+// ListWebAuthnCredentials mocks base method.
+func (m *MockIUsecaseMFA) ListWebAuthnCredentials(userID int) ([]entity.WebAuthnCredentialInfo, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListWebAuthnCredentials", userID)
+	ret0, _ := ret[0].([]entity.WebAuthnCredentialInfo)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListWebAuthnCredentials indicates an expected call of ListWebAuthnCredentials.
+func (mr *MockIUsecaseMFAMockRecorder) ListWebAuthnCredentials(userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListWebAuthnCredentials", reflect.TypeOf((*MockIUsecaseMFA)(nil).ListWebAuthnCredentials), userID)
+}
+
 // MFAConfirmed mocks base method.
 func (m *MockIUsecaseMFA) MFAConfirmed(userID int) (bool, error) {
 	m.ctrl.T.Helper()

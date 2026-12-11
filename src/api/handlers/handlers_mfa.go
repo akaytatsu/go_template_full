@@ -486,6 +486,17 @@ func (h *MFAHandlers) renderMFAPage(
 		Pending:       !flow.FromSession,
 	}
 
+	// A lista de credenciais só aparece para quem já tem sessão: no fluxo
+	// pendente (senha sem segundo fator) ela não é exibida.
+	if page == "mfa_setup" && flow.FromSession && mfaStatus.WebAuthnCount > 0 {
+		credentials, err := h.Usecase.ListWebAuthnCredentials(flow.User.ID)
+		if err != nil {
+			log.Printf("erro ao listar as credenciais WebAuthn (user_id=%d): %v", flow.User.ID, err)
+		} else {
+			view.Credentials = web.NewWebAuthnCredentialViews(credentials)
+		}
+	}
+
 	data := web.PageData{
 		Title:   "Segurança",
 		AppName: appName(),
