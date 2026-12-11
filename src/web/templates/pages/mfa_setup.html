@@ -150,6 +150,26 @@
         </div>
         <div class="alert alert-error factor-panel-error" role="alert" data-webauthn-error hidden></div>
       </article>
+      {{if not .Pending}}
+      <article class="factor-panel password-panel">
+        <div class="factor-panel-head">
+          <span class="factor-panel-icon" aria-hidden="true">{{template "icon-key"}}</span>
+          <div class="factor-panel-copy">
+            <div class="factor-panel-title-row">
+              <h2 class="factor-panel-title">Senha</h2>
+            </div>
+            <p class="factor-panel-text">
+              Troque a senha de acesso. As outras sessões abertas são encerradas;
+              este navegador continua conectado.
+            </p>
+          </div>
+        </div>
+        <div class="factor-panel-foot">
+          <span class="factor-panel-meta">Exige a senha atual</span>
+          <a class="btn btn-secondary" href="/account/password">Alterar senha</a>
+        </div>
+      </article>
+      {{end}}
     </div>
 
     <p class="security-note">

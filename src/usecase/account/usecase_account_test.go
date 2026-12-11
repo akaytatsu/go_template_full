@@ -418,3 +418,90 @@ func TestSendPasswordResetUsesResetPath(t *testing.T) {
 
 	require.NoError(t, err)
 }
+
+// activeUserWithPassword devolve um usuário ativo cuja senha atual é
+// "senha-atual-123" (bcrypt barato pelo TestMain).
+func activeUserWithPassword(t *testing.T) *entity.EntityUser {
+	t.Helper()
+
+	user := pendingUser()
+	user.ActivationPending = false
+	require.NoError(t, user.UpdatePassword("senha-atual-123"))
+
+	return user
+}
+
+func TestChangeOwnPasswordUpdatesAndBumpsEpoch(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	repo := mocks.NewMockIRepositoryAccount(ctrl)
+	user := activeUserWithPassword(t)
+	user.MustChangePassword = true
+
+	repo.EXPECT().GetByID(7).Return(user, nil)
+	repo.EXPECT().UpdateUser(gomock.Any()).DoAndReturn(func(saved *entity.EntityUser) error {
+		assert.False(t, saved.MustChangePassword)
+		assert.Equal(t, 3, saved.MFAEpoch)
+		require.NoError(t, saved.ValidatePassword("nova-senha-123"))
+		assert.Error(t, saved.ValidatePassword("senha-atual-123"))
+
+		return nil
+	})
+	repo.EXPECT().InvalidateUserActionTokens(7, "").Return(nil)
+
+	updated, err := newService(repo, mocks.NewMockEmailNotifier(ctrl)).
+		ChangeOwnPassword(context.Background(), 7, "senha-atual-123", "nova-senha-123", "nova-senha-123")
+
+	require.NoError(t, err)
+	assert.Equal(t, 3, updated.MFAEpoch)
+}
+
+func TestChangeOwnPasswordRejectsInvalidInput(t *testing.T) {
+	cases := []struct {
+		name     string
+		current  string
+		password string
+		confirm  string
+		want     error
+	}{
+		{"senha atual errada", "errada-123", "nova-senha-123", "nova-senha-123", usecase_account.ErrCurrentPasswordInvalid},
+		{"confirmação diferente", "senha-atual-123", "nova-senha-123", "outra-senha-123", usecase_account.ErrPasswordMismatch},
+		{"nova igual à atual", "senha-atual-123", "senha-atual-123", "senha-atual-123", usecase_account.ErrPasswordUnchanged},
+		{"nova curta demais", "senha-atual-123", "curta", "curta", nil},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			repo := mocks.NewMockIRepositoryAccount(ctrl)
+			repo.EXPECT().GetByID(7).Return(activeUserWithPassword(t), nil)
+
+			_, err := newService(repo, mocks.NewMockEmailNotifier(ctrl)).
+				ChangeOwnPassword(context.Background(), 7, tc.current, tc.password, tc.confirm)
+
+			require.Error(t, err)
+			if tc.want != nil {
+				assert.ErrorIs(t, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestChangeOwnPasswordRejectsInactiveAccount(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	repo := mocks.NewMockIRepositoryAccount(ctrl)
+	user := activeUserWithPassword(t)
+	user.Active = false
+
+	repo.EXPECT().GetByID(7).Return(user, nil)
+
+	_, err := newService(repo, mocks.NewMockEmailNotifier(ctrl)).
+		ChangeOwnPassword(context.Background(), 7, "senha-atual-123", "nova-senha-123", "nova-senha-123")
+
+	assert.ErrorIs(t, err, usecase_account.ErrAccountInactive)
+}

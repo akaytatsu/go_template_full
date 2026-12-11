@@ -32,6 +32,10 @@ var (
 	ErrPasswordMismatch = errors.New("passwords do not match")
 	// ErrPasswordChangeNotRequired indica troca obrigatória sem a flag.
 	ErrPasswordChangeNotRequired = errors.New("password change is not required")
+	// ErrCurrentPasswordInvalid indica senha atual incorreta na troca voluntária.
+	ErrCurrentPasswordInvalid = errors.New("current password is invalid")
+	// ErrPasswordUnchanged indica nova senha igual à atual.
+	ErrPasswordUnchanged = errors.New("new password equals the current one")
 )
 
 // Config reúne a URL pública e as janelas de validade. Os defaults existem
@@ -217,6 +221,47 @@ func (u *UseCaseAccount) ChangeRequiredPassword(_ context.Context, userID int, p
 
 	user.MustChangePassword = false
 	user.ActivationPending = false
+	user.MFAEpoch++
+
+	if err := u.repo.UpdateUser(user); err != nil {
+		return nil, err
+	}
+
+	u.invalidateAll(user.ID)
+
+	return user, nil
+}
+
+// ChangeOwnPassword atende a troca voluntária de quem já está logado: exige a
+// senha atual, sobe o epoch (encerra as outras sessões) e revoga os links
+// pendentes. O handler emite uma sessão nova para o navegador atual.
+func (u *UseCaseAccount) ChangeOwnPassword(_ context.Context, userID int, current, password, confirm string) (*entity.EntityUser, error) {
+	user, err := u.repo.GetByID(userID)
+	if err != nil {
+		return nil, err
+	}
+
+	if user == nil || !user.Active {
+		return nil, ErrAccountInactive
+	}
+
+	if err := user.ValidatePassword(current); err != nil {
+		return nil, ErrCurrentPasswordInvalid
+	}
+
+	if password != confirm {
+		return nil, ErrPasswordMismatch
+	}
+
+	if password == current {
+		return nil, ErrPasswordUnchanged
+	}
+
+	if err := user.UpdatePassword(password); err != nil {
+		return nil, err
+	}
+
+	user.MustChangePassword = false
 	user.MFAEpoch++
 
 	if err := u.repo.UpdateUser(user); err != nil {

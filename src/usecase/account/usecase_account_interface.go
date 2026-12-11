@@ -33,6 +33,7 @@ type IUsecaseAccount interface {
 	Activate(ctx context.Context, rawToken, password, confirm string) (*entity.EntityUser, error)
 	ResetPassword(ctx context.Context, rawToken, password, confirm string) error
 	ChangeRequiredPassword(ctx context.Context, userID int, password, confirm string) (*entity.EntityUser, error)
+	ChangeOwnPassword(ctx context.Context, userID int, current, password, confirm string) (*entity.EntityUser, error)
 	InvalidateUserTokens(userID int) error
 	InvalidatePasswordResetTokens(userID int) error
 }

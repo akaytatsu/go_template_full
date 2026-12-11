@@ -255,6 +255,11 @@ func NewRouter(conn *gorm.DB) (*gin.Engine, error) {
 
 	html.GET("/dashboard", middleware.RequireAuth(), requireMFAVerified, csrf, dashboardHandlers.Dashboard)
 
+	// Troca voluntária de senha de quem já está logado com MFA. Pede a senha
+	// atual; o rate limiter conta as tentativas erradas.
+	html.GET("/account/password", middleware.RequireAuth(), requireMFAVerified, csrf, accountHandlers.OwnPasswordPage)
+	html.POST("/account/password", accountLimiter.Middleware(renderer), middleware.RequireAuth(), requireMFAVerified, csrf, accountHandlers.OwnPasswordSubmit)
+
 	// Área administrativa: todas as rotas exigem sessão verificada por MFA,
 	// papel de administrador e CSRF.
 	admin := html.Group(

@@ -57,6 +57,21 @@ func (mr *MockIUsecaseAccountMockRecorder) Activate(ctx, rawToken, password, con
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Activate", reflect.TypeOf((*MockIUsecaseAccount)(nil).Activate), ctx, rawToken, password, confirm)
 }
 
+// ChangeOwnPassword mocks base method.
+func (m *MockIUsecaseAccount) ChangeOwnPassword(ctx context.Context, userID int, current, password, confirm string) (*entity.EntityUser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ChangeOwnPassword", ctx, userID, current, password, confirm)
+	ret0, _ := ret[0].(*entity.EntityUser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ChangeOwnPassword indicates an expected call of ChangeOwnPassword.
+func (mr *MockIUsecaseAccountMockRecorder) ChangeOwnPassword(ctx, userID, current, password, confirm any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChangeOwnPassword", reflect.TypeOf((*MockIUsecaseAccount)(nil).ChangeOwnPassword), ctx, userID, current, password, confirm)
+}
+
 // ChangeRequiredPassword mocks base method.
 func (m *MockIUsecaseAccount) ChangeRequiredPassword(ctx context.Context, userID int, password, confirm string) (*entity.EntityUser, error) {
 	m.ctrl.T.Helper()

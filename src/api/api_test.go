@@ -58,10 +58,11 @@ func TestAnonymousRedirects(t *testing.T) {
 	r := newRouter(t)
 
 	cases := map[string]string{
-		"/":              "/login",
-		"/dashboard":     "/login?next=%2Fdashboard",
-		"/admin/users":   "/login?next=%2Fadmin%2Fusers",
-		"/admin/users/1": "/login?next=%2Fadmin%2Fusers%2F1",
+		"/":                 "/login",
+		"/dashboard":        "/login?next=%2Fdashboard",
+		"/admin/users":      "/login?next=%2Fadmin%2Fusers",
+		"/admin/users/1":    "/login?next=%2Fadmin%2Fusers%2F1",
+		"/account/password": "/login?next=%2Faccount%2Fpassword",
 	}
 
 	for path, location := range cases {

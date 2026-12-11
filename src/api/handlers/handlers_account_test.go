@@ -5,6 +5,7 @@ import (
 	"app/api/middleware"
 	"app/entity"
 	"app/mocks"
+	usecase_account "app/usecase/account"
 	"app/web"
 	"context"
 	"errors"
@@ -363,4 +364,137 @@ func TestRequireMFAStageRefusesPasswordChangeToken(t *testing.T) {
 
 	require.Equal(t, http.StatusSeeOther, w.Code)
 	assert.Equal(t, "/password/change", w.Header().Get("Location"))
+}
+
+// verifiedSession simula LoadUser + RequireMFAVerified para a troca voluntária.
+func verifiedSession(user entity.EntityUser) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user.MFAVerified = true
+		c.Set(middleware.ContextUserKey, user)
+	}
+}
+
+func ownPasswordRouter(t *testing.T, account *mocks.MockIUsecaseAccount, ctrl *gomock.Controller) *gin.Engine {
+	t.Helper()
+
+	h := handlers.NewAccountHandlers(account, mocks.NewMockIUsecaseMFA(ctrl), newRenderer(t))
+
+	return accountRouter(t, h, func(r *gin.Engine) {
+		r.GET("/account/password", verifiedSession(*activeUser()), h.OwnPasswordPage)
+		r.POST("/account/password", verifiedSession(*activeUser()), h.OwnPasswordSubmit)
+	})
+}
+
+func TestAccountOwnPasswordPageAsksForCurrentPassword(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	r := ownPasswordRouter(t, mocks.NewMockIUsecaseAccount(ctrl), ctrl)
+
+	w := get(t, r, "/account/password")
+
+	require.Equal(t, http.StatusOK, w.Code)
+
+	body := w.Body.String()
+	assert.Contains(t, body, "Alterar senha")
+	assert.Contains(t, body, `name="current_password"`)
+	assert.Contains(t, body, `action="/account/password"`)
+	assert.Contains(t, body, `href="/mfa/setup"`)
+}
+
+func TestAccountOwnPasswordSubmitReissuesVerifiedSession(t *testing.T) {
+	withJWTSecret(t)
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	updated := *activeUser()
+	updated.MFAEpoch = 2
+
+	account := mocks.NewMockIUsecaseAccount(ctrl)
+	account.EXPECT().
+		ChangeOwnPassword(gomock.Any(), 7, "senha-atual-123", "nova-senha-123", "nova-senha-123").
+		Return(&updated, nil)
+
+	r := ownPasswordRouter(t, account, ctrl)
+
+	w := postForm(t, r, "/account/password", url.Values{
+		"current_password": {"senha-atual-123"},
+		"password":         {"nova-senha-123"},
+		"confirm_password": {"nova-senha-123"},
+	})
+
+	require.Equal(t, http.StatusSeeOther, w.Code)
+	assert.Equal(t, "/mfa/setup", w.Header().Get("Location"))
+	assert.Contains(t, flashMessage(t, w), "Senha alterada")
+
+	session := findCookie(t, w, web.SessionCookieName)
+	require.NotNil(t, session)
+
+	claims, err := (&entity.EntityUser{}).ValidateToken(session.Value)
+	require.NoError(t, err)
+	assert.Equal(t, 7, claims.ID)
+	assert.Equal(t, 2, claims.MFAEpoch)
+	assert.True(t, claims.MFAVerified)
+}
+
+func TestAccountOwnPasswordSubmitRejectsWrongCurrentPassword(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	account := mocks.NewMockIUsecaseAccount(ctrl)
+	account.EXPECT().
+		ChangeOwnPassword(gomock.Any(), 7, "errada-123", "nova-senha-123", "nova-senha-123").
+		Return(nil, usecase_account.ErrCurrentPasswordInvalid)
+
+	r := ownPasswordRouter(t, account, ctrl)
+
+	w := postForm(t, r, "/account/password", url.Values{
+		"current_password": {"errada-123"},
+		"password":         {"nova-senha-123"},
+		"confirm_password": {"nova-senha-123"},
+	})
+
+	require.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Contains(t, w.Body.String(), "A senha atual está incorreta.")
+	assert.Nil(t, findCookie(t, w, web.SessionCookieName))
+}
+
+// Validações de formulário não chegam ao usecase (o mock estrito falharia).
+func TestAccountOwnPasswordSubmitValidatesForm(t *testing.T) {
+	cases := []struct {
+		name    string
+		values  url.Values
+		message string
+	}{
+		{
+			"sem senha atual",
+			url.Values{"password": {"nova-senha-123"}, "confirm_password": {"nova-senha-123"}},
+			"Informe a senha atual.",
+		},
+		{
+			"confirmação diferente",
+			url.Values{"current_password": {"x"}, "password": {"nova-senha-123"}, "confirm_password": {"outra-senha-123"}},
+			"As senhas não coincidem.",
+		},
+		{
+			"nova curta",
+			url.Values{"current_password": {"x"}, "password": {"curta"}, "confirm_password": {"curta"}},
+			"A senha deve ter entre 8 e 72 caracteres.",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			r := ownPasswordRouter(t, mocks.NewMockIUsecaseAccount(ctrl), ctrl)
+
+			w := postForm(t, r, "/account/password", tc.values)
+
+			require.Equal(t, http.StatusBadRequest, w.Code)
+			assert.Contains(t, w.Body.String(), tc.message)
+		})
+	}
 }

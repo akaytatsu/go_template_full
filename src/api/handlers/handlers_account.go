@@ -181,6 +181,103 @@ func (h *AccountHandlers) ChangePasswordSubmit(c *gin.Context) {
 	h.issuePendingAndRedirect(c, updated, flow.Next)
 }
 
+// OwnPasswordPage mostra a troca voluntária de senha para a sessão verificada.
+func (h *AccountHandlers) OwnPasswordPage(c *gin.Context) {
+	user, ok := middleware.CurrentUser(c)
+	if !ok {
+		c.Redirect(http.StatusSeeOther, "/login")
+
+		return
+	}
+
+	h.renderOwnPasswordForm(c, user, "", http.StatusOK)
+}
+
+// OwnPasswordSubmit troca a senha do próprio usuário. O epoch sobe e encerra
+// as outras sessões; este navegador recebe uma sessão nova já verificada.
+func (h *AccountHandlers) OwnPasswordSubmit(c *gin.Context) {
+	user, ok := middleware.CurrentUser(c)
+	if !ok {
+		c.Redirect(http.StatusSeeOther, "/login")
+
+		return
+	}
+
+	current := c.PostForm("current_password")
+	password := c.PostForm("password")
+	confirm := c.PostForm("confirm_password")
+
+	if current == "" {
+		h.renderOwnPasswordForm(c, user, "Informe a senha atual.", http.StatusBadRequest)
+
+		return
+	}
+
+	if message := passwordFormError(password, confirm); message != "" {
+		h.renderOwnPasswordForm(c, user, message, http.StatusBadRequest)
+
+		return
+	}
+
+	updated, err := h.Account.ChangeOwnPassword(c.Request.Context(), user.ID, current, password, confirm)
+	if err != nil {
+		switch {
+		case errors.Is(err, usecase_account.ErrCurrentPasswordInvalid):
+			h.renderOwnPasswordForm(c, user, "A senha atual está incorreta.", http.StatusUnauthorized)
+		case errors.Is(err, usecase_account.ErrPasswordUnchanged):
+			h.renderOwnPasswordForm(c, user, "A nova senha precisa ser diferente da atual.", http.StatusBadRequest)
+		case errors.Is(err, usecase_account.ErrAccountInactive):
+			web.ClearSessionCookie(c.Writer)
+			c.Redirect(http.StatusSeeOther, "/login")
+		default:
+			log.Printf("erro ao trocar a senha do usuário %d: %v", user.ID, err)
+			h.Renderer.RenderError(c.Writer, http.StatusInternalServerError)
+		}
+
+		return
+	}
+
+	// A sessão atual carrega o epoch antigo e seria rejeitada no próximo
+	// request; emite outra, já verificada, com o epoch novo.
+	updated.MFAVerified = true
+
+	token, err := updated.JWTTokenGenerator()
+	if err != nil {
+		log.Printf("erro ao emitir a sessão após a troca de senha (user_id=%d): %v", user.ID, err)
+		web.ClearSessionCookie(c.Writer)
+		c.Redirect(http.StatusSeeOther, "/login")
+
+		return
+	}
+
+	log.Printf("senha alterada pelo próprio usuário (user_id=%d)", user.ID)
+
+	web.SetSessionCookie(c.Writer, token)
+	web.ClearCSRFCookie(c.Writer)
+	web.SetFlashCookie(c.Writer, web.Flash{
+		Kind:    "success",
+		Message: "Senha alterada. As outras sessões abertas foram encerradas.",
+	})
+	c.Redirect(http.StatusSeeOther, "/mfa/setup")
+}
+
+func (h *AccountHandlers) renderOwnPasswordForm(c *gin.Context, user entity.EntityUser, message string, status int) {
+	data := h.pageData(c, "Alterar senha")
+	userView := web.NewUserView(user)
+	data.User = &userView
+	data.ActiveNav = "security"
+	data.AccountPassword = &web.AccountPasswordView{
+		Mode:        "own",
+		Title:       "Alterar senha",
+		Description: "Confirme a senha atual e defina a nova. As outras sessões abertas serão encerradas.",
+		ActionURL:   "/account/password",
+		SubmitLabel: "Salvar nova senha",
+		Error:       message,
+	}
+
+	h.Renderer.Render(c.Writer, status, "account_password", data)
+}
+
 // issuePendingAndRedirect emite um token pendente comum e segue para o MFA.
 func (h *AccountHandlers) issuePendingAndRedirect(c *gin.Context, user *entity.EntityUser, next string) {
 	confirmed, err := h.MFA.MFAConfirmed(user.ID)

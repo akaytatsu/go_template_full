@@ -64,6 +64,7 @@ golangci-lint/gofumpt instalados no host.
 | GET | `/reset-password?token=...` | Valida o link de redefinição **sem consumir**. |
 | POST | `/reset-password` | Consome o token, troca a senha, incrementa o `MFAEpoch` e volta ao login com flash. |
 | GET/POST | `/password/change` | Troca obrigatória antes do MFA no primeiro login com senha temporária. |
+| GET/POST | `/account/password` | Troca voluntária da própria senha (sessão com MFA): pede a senha atual, encerra as outras sessões e mantém a atual. |
 | GET | `/mfa/setup` | Cadastro de TOTP/WebAuthn (pendente ou sessão verificada). |
 | GET | `/mfa/verify` | Segundo fator por TOTP ou WebAuthn. |
 | GET | `/mfa/totp/setup` | QR e segredo manual do TOTP pendente. |
@@ -327,6 +328,11 @@ Gin, cookie `Secure`, HSTS, validação de segredos e `sslmode` do Postgres.
 - **Troca obrigatória:** a senha temporária marca `MustChangePassword`; o login
   emite um token pendente com a claim `PasswordChangeRequired` e vai a
   `/password/change` antes do MFA. `RequireMFAStage` recusa esse token.
+- **Troca voluntária:** `/account/password` exige sessão verificada por MFA,
+  CSRF e a senha atual (rate limit de 10/min por IP, como o login). A troca
+  incrementa o `MFAEpoch` (encerra as outras sessões), invalida os links de
+  conta pendentes e emite uma sessão nova para o navegador atual. Quem esqueceu
+  a senha atual usa o link de redefinição enviado pelo administrador.
 - **Administração de usuários:** criação, edição, desativação, exclusão, senha
   temporária, link de redefinição e reenvio de convite seguem POST + CSRF; as
   ações destrutivas passam por confirmação. A senha temporária é renderizada

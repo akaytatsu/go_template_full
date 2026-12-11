@@ -2207,6 +2207,10 @@ samp {
   animation-delay: 220ms;
 }
 
+.factor-panel:nth-child(3) {
+  animation-delay: 300ms;
+}
+
 .security-note {
   animation: security-rise 380ms var(--ease-out) both;
   animation-delay: 300ms;
